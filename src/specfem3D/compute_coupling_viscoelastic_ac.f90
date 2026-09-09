@@ -36,8 +36,7 @@
                                               iphase, &
                                               PML_CONDITIONS, &
                                               SIMULATION_TYPE,backward_simulation, &
-                                              potential_acoustic,potential_dot_acoustic, &
-                                              displ)
+                                              potential_acoustic,potential_dot_acoustic)
 
 ! returns the updated acceleration array: accel
 
@@ -45,7 +44,8 @@
   use pml_par, only: rmemory_coupling_el_ac_potential_dot_dot,is_CPML,spec_to_CPML,NSPEC_CPML
 
   ! for gravity
-  use specfem_par, only: GRAVITY,minus_g,rhostore
+  use specfem_par, only: GRAVITY,minus_g,irregular_element_number,hprime_xx,hprime_yy,hprime_zz,xix_regular, &
+                         xizstore,etazstore,gammazstore   !,rhostore
 
   implicit none
 
@@ -55,7 +55,6 @@
   ! displacement and pressure
   real(kind=CUSTOM_REAL), dimension(NDIM,NGLOB_AB),intent(inout) :: accel
   real(kind=CUSTOM_REAL), dimension(NGLOB_AB),intent(in) :: potential_dot_dot_acoustic,potential_dot_acoustic,potential_acoustic
-  real(kind=CUSTOM_REAL), dimension(NDIM,NGLOB_AB),intent(in) :: displ
 
   ! global indexing
   integer, dimension(NGLLX,NGLLY,NGLLZ,NSPEC_AB),intent(in) :: ibool
@@ -71,12 +70,16 @@
   integer,intent(in) :: iphase
 
   ! local parameters
-  real(kind=CUSTOM_REAL) :: pressure_x,pressure_y,pressure_z
+  real(kind=CUSTOM_REAL) :: pressure,pressure_x,pressure_y,pressure_z
   real(kind=CUSTOM_REAL) :: nx,ny,nz,jacobianw
-  real(kind=CUSTOM_REAL) :: rhol
 
   integer :: iface,igll,ispec,iglob
   integer :: i,j,k
+
+  ! for gravity
+  integer :: ispec_irreg,l
+  real(kind=CUSTOM_REAL) :: temp1l,temp2l,temp3l,dpotentialdzl
+  real(kind=CUSTOM_REAL) :: xizl,etazl,gammazl
 
   ! CPML
   integer :: ispec_CPML
@@ -91,6 +94,7 @@
     ! gets corresponding spectral element
     ! (note: can be either acoustic or elastic element, no need to specify since
     !           no material properties are needed for this coupling term)
+    ! (for gravity: it needs to compute grad(chi), thus the reference element is the acoustic one)
     ispec = coupling_ac_el_ispec(iface)
 
     ! loops over common GLL points
@@ -111,32 +115,78 @@
 
       ! acoustic pressure on global point
       if (GRAVITY) then
-        ! takes density (from acoustic? element)
-        rhol = rhostore(i,j,k,ispec)
-
-        ! note: uses potential chi such that displacement s = grad(chi),
-        !       pressure becomes: p = - kappa ( div( s ) ) = rho ( - dot_dot_chi + g * s )
+        ! note: uses potential chi such that displacement s = 1/rho grad(chi),
+        !       pressure becomes: p = - kappa ( div( s ) ) = - dot_dot_chi + grad(chi) * g
         !
-        !  g only acting in negative z-direction, i.e. g = - g z_hat and term + g * s = - g s_z
-        pressure_x = rhol * ( - potential_dot_dot_acoustic(iglob) + minus_g(iglob) * displ(3,iglob) * nz )
+        !  g only acting in negative z-direction, i.e. g = - g z_hat and term: + grad(chi)* g = - g \partial_z \chi
+        ! derivative along x, y, z for node (i,j,k)
+        ! first double loop over GLL points to compute and store gradients
+        temp1l = 0._CUSTOM_REAL
+        temp2l = 0._CUSTOM_REAL
+        temp3l = 0._CUSTOM_REAL
+        ! we can merge the loops because NGLLX == NGLLY == NGLLZ
+        do l = 1,NGLLX
+          temp1l = temp1l + potential_acoustic(ibool(l,j,k,ispec)) * hprime_xx(i,l)
+          temp2l = temp2l + potential_acoustic(ibool(i,l,k,ispec)) * hprime_yy(j,l)
+          temp3l = temp3l + potential_acoustic(ibool(i,j,l,ispec)) * hprime_zz(k,l)
+        enddo
+        ! grad(potential)
+        ispec_irreg = irregular_element_number(ispec)
+        if (ispec_irreg /= 0) then
+          ! irregular element
+          ! get derivatives of ux, uy and uz with respect to x, y and z
+          !xixl = xixstore(i,j,k,ispec_irreg)
+          !xiyl = xiystore(i,j,k,ispec_irreg)
+          xizl = xizstore(i,j,k,ispec_irreg)
+          !etaxl = etaxstore(i,j,k,ispec_irreg)
+          !etayl = etaystore(i,j,k,ispec_irreg)
+          etazl = etazstore(i,j,k,ispec_irreg)
+          !gammaxl = gammaxstore(i,j,k,ispec_irreg)
+          !gammayl = gammaystore(i,j,k,ispec_irreg)
+          gammazl = gammazstore(i,j,k,ispec_irreg)
+          ! derivatives of potential
+          !dpotentialdxl = xixl*temp1l + etaxl*temp2l + gammaxl*temp3l
+          !dpotentialdyl = xiyl*temp1l + etayl*temp2l + gammayl*temp3l
+          dpotentialdzl = xizl*temp1l + etazl*temp2l + gammazl*temp3l
+        else
+          ! regular element
+          ! derivatives of potential
+          !dpotentialdxl = xix_regular * temp1l
+          !dpotentialdyl = xix_regular * temp2l
+          dpotentialdzl = xix_regular * temp3l
+        endif
+
+        ! coupling term: \int_\Gamma (\partial_t^2 chi - nabla chi \cdot \mathbf{g}) \mathbf{w} \cdot \mathbf{n} d\Gamma
+        !                with normal pointing outwards of acoustic element by reference, we need to switch signs:
+        !                p = - \partial_t^2 chi + nabla chi \cdot g
+        !                and term becomes
+        !                \int_\Gamma p \mathbf{w} \cdot \mathbf{n} d\Gamma
+        pressure = - potential_dot_dot_acoustic(iglob) + minus_g(iglob) * dpotentialdzl
+
+        ! approximation: g parallel to surface normal n
+        !                for example, for flat horizontal interfaces
+        !
+        !                then term: grad(chi) * g = -g rho [ (1/rho grad(chi)) * n ] = -g rho [ displ_z * nz ]
+        !                replacing s_fluid * n = s_solid * n  due to continuity of displacement in normal direction
+        !pressure = - potential_dot_dot_acoustic(iglob) + minus_g(iglob) * displ(3,iglob) * nz
       else
         ! no gravity: uses potential chi such that displacement s = 1/rho grad(chi)
         !             pressure p = - kappa ( div( s )) then becomes: p = - dot_dot_chi
         !             ( multiplied with factor 1/kappa due to setup of equation of motion )
-        pressure_x = - potential_dot_dot_acoustic(iglob)
+        pressure = - potential_dot_dot_acoustic(iglob)
       endif
-
-      pressure_y = pressure_x
-      pressure_z = pressure_x
 
       ! adjoint wavefield case
       if (SIMULATION_TYPE /= 1 .and. (.not. backward_simulation)) then
         ! handles adjoint runs coupling between adjoint potential and adjoint elastic wavefield
         ! adjoint definition: pressure^\dagger = potential^\dagger
-        pressure_x = - pressure_x
-        pressure_y = - pressure_y
-        pressure_z = - pressure_z
+        pressure = - pressure
       endif
+
+      ! convert to 3-components in case of PMLs
+      pressure_x = pressure
+      pressure_y = pressure
+      pressure_z = pressure
 
       ! CPML overwrite cases
       if (PML_CONDITIONS .and. (.not. backward_simulation) .and. NSPEC_CPML > 0) then

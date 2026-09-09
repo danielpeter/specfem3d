@@ -167,7 +167,8 @@ void FC_FUNC_(compute_coupling_el_ac_cuda,
 
   // sets gpu arrays
   field* potential_dot_dot;
-  realw *accel,*displ;
+  field* potential;
+  realw *accel;
   int backward_simulation;
 
   if (*FORWARD_OR_ADJOINT == 1) {
@@ -181,14 +182,14 @@ void FC_FUNC_(compute_coupling_el_ac_cuda,
       // adjoint definition: pressure^\dagger = potential^\dagger
       potential_dot_dot = mp->d_potential_acoustic;
     }
+    potential = mp->d_potential_acoustic;
     accel = mp->d_accel;
-    displ = mp->d_displ;
   } else {
     // for backward/reconstructed fields
     backward_simulation = 1;
-    accel = mp->d_b_accel;
-    displ = mp->d_b_displ;
     potential_dot_dot = mp->d_b_potential_dot_dot_acoustic;
+    potential = mp->d_b_potential_acoustic;
+    accel = mp->d_b_accel;
   }
 
 
@@ -196,19 +197,24 @@ void FC_FUNC_(compute_coupling_el_ac_cuda,
 #ifdef USE_CUDA
   if (run_cuda){
     compute_coupling_elastic_ac_kernel<<<grid,threads,0,mp->compute_stream>>>(potential_dot_dot,
-                                                         accel,
-                                                         num_coupling_ac_el_faces,
-                                                         mp->d_coupling_ac_el_ispec,
-                                                         mp->d_coupling_ac_el_ijk,
-                                                         mp->d_coupling_ac_el_normal,
-                                                         mp->d_coupling_ac_el_jacobian2Dw,
-                                                         mp->d_ibool,
-                                                         mp->gravity,
-                                                         mp->d_minus_g,
-                                                         mp->d_rhostore,
-                                                         displ,
-                                                         mp->simulation_type,
-                                                         backward_simulation);
+                                                                              accel,
+                                                                              num_coupling_ac_el_faces,
+                                                                              mp->d_coupling_ac_el_ispec,
+                                                                              mp->d_coupling_ac_el_ijk,
+                                                                              mp->d_coupling_ac_el_normal,
+                                                                              mp->d_coupling_ac_el_jacobian2Dw,
+                                                                              mp->d_ibool,
+                                                                              mp->gravity,
+                                                                              mp->d_minus_g,
+                                                                              mp->d_xiz,
+                                                                              mp->d_etaz,
+                                                                              mp->d_gammaz,
+                                                                              mp->d_irregular_element_number,
+                                                                              mp->xix_regular,
+                                                                              mp->d_hprime_xx,
+                                                                              potential,
+                                                                              mp->simulation_type,
+                                                                              backward_simulation);
   }
 #endif
 #ifdef USE_HIP
@@ -224,8 +230,13 @@ void FC_FUNC_(compute_coupling_el_ac_cuda,
                                                            mp->d_ibool,
                                                            mp->gravity,
                                                            mp->d_minus_g,
-                                                           mp->d_rhostore,
-                                                           displ,
+                                                           mp->d_xiz,
+                                                           mp->d_etaz,
+                                                           mp->d_gammaz,
+                                                           mp->d_irregular_element_number,
+                                                           mp->xix_regular,
+                                                           mp->d_hprime_xx,
+                                                           potential,
                                                            mp->simulation_type,
                                                            backward_simulation);
   }

@@ -192,8 +192,13 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
                                                     int* d_ibool,
                                                     int gravity,
                                                     realw* minus_g,
-                                                    realw* rhostore,
-                                                    realw* displ,
+                                                    realw* d_xiz,
+                                                    realw* d_etaz,
+                                                    realw* d_gammaz,
+                                                    const int* d_irregular_element_number,
+                                                    const realw xix_regular,
+                                                    realw_const_p d_hprime_xx,
+                                                    field_const_p d_potential_acoustic,
                                                     int simulation_type,
                                                     int backward_simulation) ;
 
@@ -359,8 +364,7 @@ __global__ void compute_kernels_acoustic_kernel(int* ispec_is_acoustic,
                                                 realw* rho_ac_kl,
                                                 realw* kappa_ac_kl,
                                                 realw deltat,
-                                                int NSPEC_AB,
-                                                int gravity) ;
+                                                int NSPEC_AB) ;
 
 
 //
@@ -425,8 +429,7 @@ __global__ void compute_kernels_hess_ac_cudakernel(int* ispec_is_acoustic,
                                                    realw* hess_rho_ac_kl,
                                                    realw* hess_kappa_ac_kl,
                                                    realw deltat,
-                                                   int NSPEC_AB,
-                                                   int gravity) ;
+                                                   int NSPEC_AB) ;
 
 
 //

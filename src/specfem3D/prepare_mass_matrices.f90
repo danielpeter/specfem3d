@@ -418,6 +418,8 @@
         !         M = [ M + 1/(rho g) ]
         !       for GLL nodes on the free surface.
         !       in a weak form, M_freesurface term is: wgll(i) * wgll(j) * jacobian / (rho g)
+        !
+        ! for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
         weight = dble(free_surface_jacobian2Dw(igll,iface)) / (rhol * gravityl)
 
         rmass_acoustic(iglob) = rmass_acoustic(iglob) + real(weight,kind=CUSTOM_REAL)
