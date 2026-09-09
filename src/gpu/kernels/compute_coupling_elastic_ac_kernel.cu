@@ -97,9 +97,9 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
       temp3l = Make_field(0.f);
       // we can merge the loops because NGLLX == NGLLY == NGLLZ
       for(int l = 0; l < NGLLX; l++){
-        temp1l = temp1l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,l,j,k,ispec)]] * d_hprime_xx[l*NGLLX+i];
-        temp2l = temp2l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,l,k,ispec)]] * d_hprime_xx[l*NGLLX+j];
-        temp3l = temp3l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,l,ispec)]] * d_hprime_xx[l*NGLLX+k];
+        temp1l = temp1l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,l,j,k,ispec)] - 1] * d_hprime_xx[l*NGLLX+i];
+        temp2l = temp2l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,l,k,ispec)] - 1] * d_hprime_xx[l*NGLLX+j];
+        temp3l = temp3l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,l,ispec)] - 1] * d_hprime_xx[l*NGLLX+k];
       }
 
       // grad(potential)
@@ -141,7 +141,7 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
       //
       //                then term: grad(chi) * g = -g rho [ (1/rho grad(chi)) * n ] = -g rho [ displ_z * nz ]
       //                replacing s_fluid * n = s_solid * n  due to continuity of displacement in normal direction
-      //pressure = - potential_dot_dot_acoustic[iglob] + minus_g[iglob] * coupling_ac_el_dpotentialdz[iglob*3+2] * nz;
+      //pressure = - potential_dot_dot_acoustic[iglob] + minus_g[iglob] * rhostore[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,k,ispec)] * coupling_ac_el_dpotentialdz[iglob*3+2] * nz;
 
       //debug
       //if (iface == 128 && igll == 5){

@@ -419,7 +419,7 @@
   if (APPROXIMATE_OCEAN_LOAD) then
     if (.not. GPU_MODE) then
       ! on CPU
-      call compute_coupling_ocean(NGLOB_AB,accel,&
+      call compute_coupling_ocean(NGLOB_AB,accel, &
                                   rmassx,rmassy,rmassz, &
                                   npoin_oceans,ibool_ocean_load,rmass_ocean_load_selected,normal_ocean_load)
     else
@@ -694,7 +694,7 @@
   if (APPROXIMATE_OCEAN_LOAD) then
     if (.not. GPU_MODE) then
       ! on CPU
-      call compute_coupling_ocean(NGLOB_AB,b_accel,&
+      call compute_coupling_ocean(NGLOB_AB,b_accel, &
                                   rmassx,rmassy,rmassz, &
                                   npoin_oceans,ibool_ocean_load,rmass_ocean_load_selected,normal_ocean_load)
     else

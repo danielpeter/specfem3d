@@ -45,7 +45,7 @@
 
   ! for gravity
   use specfem_par, only: GRAVITY,minus_g,irregular_element_number,hprime_xx,hprime_yy,hprime_zz,xix_regular, &
-                         xizstore,etazstore,gammazstore   !,rhostore
+                         xizstore,etazstore,gammazstore
 
   implicit none
 
@@ -168,7 +168,7 @@
         !
         !                then term: grad(chi) * g = -g rho [ (1/rho grad(chi)) * n ] = -g rho [ displ_z * nz ]
         !                replacing s_fluid * n = s_solid * n  due to continuity of displacement in normal direction
-        !pressure = - potential_dot_dot_acoustic(iglob) + minus_g(iglob) * displ(3,iglob) * nz
+        !pressure = - potential_dot_dot_acoustic(iglob) + minus_g(iglob) * rhostore(i,j,k,ispec) * displ(3,iglob) * nz
       else
         ! no gravity: uses potential chi such that displacement s = 1/rho grad(chi)
         !             pressure p = - kappa ( div( s )) then becomes: p = - dot_dot_chi
@@ -239,7 +239,7 @@
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine compute_coupling_ocean(NGLOB_AB,accel,&
+  subroutine compute_coupling_ocean(NGLOB_AB,accel, &
                                     rmassx,rmassy,rmassz, &
                                     npoin_oceans,ibool_ocean_load,rmass_ocean_load_selected,normal_ocean_load)
 
@@ -251,7 +251,7 @@
 ! the ocean load contribution is added once on selected global nodes, using previously assembled values for normals and rmass.
 ! this avoids looping over all free surface elements and calculating local contributions instead.
 
-  use constants,only: CUSTOM_REAL,NDIM
+  use constants, only: CUSTOM_REAL,NDIM
 
   implicit none
 
