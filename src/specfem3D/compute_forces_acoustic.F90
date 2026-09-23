@@ -259,13 +259,6 @@
           dpotentialdyl = xiyl*temp1(INDEX_IJK) + etayl*temp2(INDEX_IJK) + gammayl*temp3(INDEX_IJK)
           dpotentialdzl = xizl*temp1(INDEX_IJK) + etazl*temp2(INDEX_IJK) + gammazl*temp3(INDEX_IJK)
 
-          ! reciprocal of density
-          rho_invl = 1.0_CUSTOM_REAL / rhostore(INDEX_IJK,ispec)
-          ! for acoustic medium
-          temp1(INDEX_IJK) = rho_invl * jacobianl * (xixl*dpotentialdxl + xiyl*dpotentialdyl + xizl*dpotentialdzl)
-          temp2(INDEX_IJK) = rho_invl * jacobianl * (etaxl*dpotentialdxl + etayl*dpotentialdyl + etazl*dpotentialdzl)
-          temp3(INDEX_IJK) = rho_invl * jacobianl * (gammaxl*dpotentialdxl + gammayl*dpotentialdyl + gammazl*dpotentialdzl)
-
           ! additional gravity term
           !
           ! assumes that g only acts in (negative) z-direction
@@ -276,18 +269,18 @@
           fac_z = minus_g(iglob) / kappastore(INDEX_IJK,ispec)
           ! acts only in vertical direction
           gravity_term(INDEX_IJK) = jacobianl * wgll_cube(INDEX_IJK) * fac_z * dpotentialdzl
+
+          ! reciprocal of density
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(INDEX_IJK,ispec)
+          ! for acoustic medium
+          temp1(INDEX_IJK) = rho_invl * jacobianl * (xixl*dpotentialdxl + xiyl*dpotentialdyl + xizl*dpotentialdzl)
+          temp2(INDEX_IJK) = rho_invl * jacobianl * (etaxl*dpotentialdxl + etayl*dpotentialdyl + etazl*dpotentialdzl)
+          temp3(INDEX_IJK) = rho_invl * jacobianl * (gammaxl*dpotentialdxl + gammayl*dpotentialdyl + gammazl*dpotentialdzl)
         ENDDO_LOOP_IJK
       else
         ! regular element
         jacobianl = jacobian_regular
         DO_LOOP_IJK
-          ! reciprocal of density
-          rho_invl = 1.0_CUSTOM_REAL / rhostore(INDEX_IJK,ispec)
-          ! for acoustic medium
-          temp1(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp1(INDEX_IJK)
-          temp2(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp2(INDEX_IJK)
-          temp3(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp3(INDEX_IJK)
-
           ! additional gravity terms
           !
           ! assumes that g only acts in (negative) z-direction
@@ -298,6 +291,13 @@
           fac_z = minus_g(iglob) / kappastore(INDEX_IJK,ispec)
           ! acts only in vertical direction
           gravity_term(INDEX_IJK) = jacobianl * wgll_cube(INDEX_IJK) * fac_z * xix_regular * temp3(INDEX_IJK)
+
+          ! reciprocal of density
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(INDEX_IJK,ispec)
+          ! for acoustic medium
+          temp1(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp1(INDEX_IJK)
+          temp2(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp2(INDEX_IJK)
+          temp3(INDEX_IJK) = rho_invl * jacobianl * xix_regular * xix_regular * temp3(INDEX_IJK)
         ENDDO_LOOP_IJK
       endif
     else

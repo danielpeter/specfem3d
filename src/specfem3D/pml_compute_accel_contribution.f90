@@ -627,7 +627,7 @@
             j = abs_boundary_ijk(2,igll,iface)
             k = abs_boundary_ijk(3,igll,iface)
 
-            iglob=ibool(i,j,k,ispec)
+            iglob = ibool(i,j,k,ispec)
 
             potential_dot_dot_acoustic(iglob) = 0._CUSTOM_REAL
             potential_dot_acoustic(iglob) = 0._CUSTOM_REAL
