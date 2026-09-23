@@ -76,7 +76,7 @@
                                  nspec_inner_elastic,nspec_outer_elastic,phase_ispec_inner_elastic
 
   ! for gravity
-  use specfem_par, only: wgll_cube,minus_g,minus_deriv_gravity
+  use specfem_par, only: GRAVITY,wgll_cube,minus_g,minus_deriv_gravity
 
   ! movie
   use specfem_par_movie, only: stress_xx,stress_yy,stress_zz,stress_xy,stress_xz,stress_yz
@@ -163,6 +163,7 @@
 
   real(kind=CUSTOM_REAL) :: fac1,fac2,fac3
   real(kind=CUSTOM_REAL) :: hp1,hp2,hp3
+  real(kind=CUSTOM_REAL), dimension(NDIM,NGLLX,NGLLY,NGLLZ) :: sum_terms
 
   ! for gravity
   real(kind=CUSTOM_REAL), dimension(NDIM,NGLLX,NGLLY,NGLLZ) :: rho_s_H
@@ -216,7 +217,7 @@
 !$OMP NSPEC_AB,NSPEC_ATTENUATION_AB,NSPEC_ATTENUATION_AB_LDDRK,NSPEC_STRAIN_ONLY, &
 !$OMP SAVE_MOHO_MESH,dsdx_top,dsdx_bot,ispec2D_moho_top,ispec2D_moho_bot,is_moho_top,is_moho_bot, &
 !$OMP LTS_MODE,lts_type_compute_pelem,current_lts_elem,current_lts_boundary_elem, &
-!$OMP minus_g,minus_deriv_gravity &
+!$OMP GRAVITY,minus_g,minus_deriv_gravity &
 !$OMP ) &
 !$OMP PRIVATE( &
 !$OMP ispec_p,ispec,ispec_irreg,i,j,k,l,iglob,ispec2D, &
@@ -225,7 +226,7 @@
 #endif
 !$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl,eta, &
 !$OMP duxdxl,duxdyl,duxdzl,duydxl,duydyl,duydzl,duzdxl,duzdyl,duzdzl, &
-!$OMP hp1,hp2,hp3,fac1,fac2,fac3, &
+!$OMP hp1,hp2,hp3,fac1,fac2,fac3,sum_terms, &
 !$OMP dummyx_loc,dummyy_loc,dummyz_loc, &
 !$OMP tempx1,tempx2,tempx3,tempy1,tempy2,tempy3,tempz1,tempz2,tempz3, &
 !$OMP newtempx1,newtempx2,newtempx3,newtempy1,newtempy2,newtempy3,newtempz1,newtempz2,newtempz3, &
@@ -236,7 +237,7 @@
 !$OMP duxdyl_plus_duydxl_att,duzdxl_plus_duxdzl_att,duzdyl_plus_duydzl_att, &
 !$OMP tempx1_att,tempx2_att,tempx3_att,tempy1_att,tempy2_att,tempy3_att,tempz1_att,tempz2_att,tempz3_att, &
 !$OMP epsilondev_trace_loc, epsilondev_xx_loc,epsilondev_yy_loc, epsilondev_xy_loc, epsilondev_xz_loc, epsilondev_yz_loc, &
-!$OMP templ,rho_s_h &
+!$OMP templ,rho_s_H &
 !$OMP ) &
 !$OMP FIRSTPRIVATE( &
 !$OMP hprime_xx,hprime_xxT,hprimewgll_xxT,hprimewgll_xx, &
@@ -684,23 +685,38 @@
       enddo
     end select
 
+    ! weighted contributions
+    DO_LOOP_IJK
+      fac1 = wgllwgll_yz_3D(INDEX_IJK) !or wgllwgll_yz(j,k)
+      fac2 = wgllwgll_xz_3D(INDEX_IJK) !or wgllwgll_xz(i,k)
+      fac3 = wgllwgll_xy_3D(INDEX_IJK) !or wgllwgll_xy(i,j)
+
+      sum_terms(1,INDEX_IJK) = - (fac1 * newtempx1(INDEX_IJK) + fac2 * newtempx2(INDEX_IJK) + fac3 * newtempx3(INDEX_IJK))
+      sum_terms(2,INDEX_IJK) = - (fac1 * newtempy1(INDEX_IJK) + fac2 * newtempy2(INDEX_IJK) + fac3 * newtempy3(INDEX_IJK))
+      sum_terms(3,INDEX_IJK) = - (fac1 * newtempz1(INDEX_IJK) + fac2 * newtempz2(INDEX_IJK) + fac3 * newtempz3(INDEX_IJK))
+    ENDDO_LOOP_IJK
+
+    ! adds gravity term
+    if (GRAVITY) then
+      DO_LOOP_IJK
+        sum_terms(1,INDEX_IJK) = sum_terms(1,INDEX_IJK) + rho_s_H(1,INDEX_IJK)
+        sum_terms(2,INDEX_IJK) = sum_terms(2,INDEX_IJK) + rho_s_H(2,INDEX_IJK)
+        sum_terms(3,INDEX_IJK) = sum_terms(3,INDEX_IJK) + rho_s_H(3,INDEX_IJK)
+      ENDDO_LOOP_IJK
+    endif
+
     ! adds final contributions
     do k = 1,NGLLZ
       do j = 1,NGLLY
         do i = 1,NGLLX
           iglob = ibool(i,j,k,ispec)
-
-          fac1 = wgllwgll_yz_3D(i,j,k) !or wgllwgll_yz(j,k)
-          fac2 = wgllwgll_xz_3D(i,j,k) !or wgllwgll_xz(i,k)
-          fac3 = wgllwgll_xy_3D(i,j,k) !or wgllwgll_xy(i,j)
-
           ! sum contributions from each element to the global mesh using indirect addressing
 !$OMP ATOMIC
-          accel(1,iglob) = accel(1,iglob) - (fac1 * newtempx1(i,j,k) + fac2 * newtempx2(i,j,k) + fac3 * newtempx3(i,j,k))
+          accel(1,iglob) = accel(1,iglob) + sum_terms(1,i,j,k)
 !$OMP ATOMIC
-          accel(2,iglob) = accel(2,iglob) - (fac1 * newtempy1(i,j,k) + fac2 * newtempy2(i,j,k) + fac3 * newtempy3(i,j,k))
+          accel(2,iglob) = accel(2,iglob) + sum_terms(2,i,j,k)
 !$OMP ATOMIC
-          accel(3,iglob) = accel(3,iglob) - (fac1 * newtempz1(i,j,k) + fac2 * newtempz2(i,j,k) + fac3 * newtempz3(i,j,k))
+          accel(3,iglob) = accel(3,iglob) + sum_terms(3,i,j,k)
         enddo
       enddo
     enddo
@@ -988,6 +1004,7 @@
   real(kind=CUSTOM_REAL) :: xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl
   real(kind=CUSTOM_REAL) :: fac1,fac2,fac3
   real(kind=CUSTOM_REAL) :: hp1,hp2,hp3
+  real(kind=CUSTOM_REAL), dimension(NDIM,NGLLX,NGLLY,NGLLZ) :: sum_terms
 
   ! local strain/attenuation parameters
   !real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: epsilondev_trace_loc
@@ -1039,7 +1056,7 @@
 #endif
 !$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl, &
 !$OMP duxdxl,duxdyl,duxdzl,duydxl,duydyl,duydzl,duzdxl,duzdyl,duzdzl, &
-!$OMP hp1,hp2,hp3,fac1,fac2,fac3, &
+!$OMP hp1,hp2,hp3,fac1,fac2,fac3,sum_terms, &
 !$OMP dummyx_loc,dummyy_loc,dummyz_loc, &
 !$OMP tempx1,tempx2,tempx3,tempy1,tempy2,tempy3,tempz1,tempz2,tempz3, &
 !$OMP newtempx1,newtempx2,newtempx3,newtempy1,newtempy2,newtempy3,newtempz1,newtempz2,newtempz3, &
@@ -1611,28 +1628,31 @@
       enddo
     end select
 
+    ! weighted contributions
+    DO_LOOP_IJK
+      fac1 = wgllwgll_yz_3D(INDEX_IJK) !or wgllwgll_yz(j,k)
+      fac2 = wgllwgll_xz_3D(INDEX_IJK) !or wgllwgll_xz(i,k)
+      fac3 = wgllwgll_xy_3D(INDEX_IJK) !or wgllwgll_xy(i,j)
+
+      sum_terms(1,INDEX_IJK) = - (fac1 * newtempx1(INDEX_IJK) + fac2 * newtempx2(INDEX_IJK) + fac3 * newtempx3(INDEX_IJK) &
+                               + accel_elastic_CPML(1,INDEX_IJK))
+      sum_terms(2,INDEX_IJK) = - (fac1 * newtempy1(INDEX_IJK) + fac2 * newtempy2(INDEX_IJK) + fac3 * newtempy3(INDEX_IJK) &
+                               + accel_elastic_CPML(2,INDEX_IJK))
+      sum_terms(3,INDEX_IJK) = - (fac1 * newtempz1(INDEX_IJK) + fac2 * newtempz2(INDEX_IJK) + fac3 * newtempz3(INDEX_IJK) &
+                               + accel_elastic_CPML(3,INDEX_IJK))
+    ENDDO_LOOP_IJK
+
     do k = 1,NGLLZ
       do j = 1,NGLLY
         do i = 1,NGLLX
           iglob = ibool(i,j,k,ispec)
-
-          fac1 = wgllwgll_yz_3D(i,j,k) !or wgllwgll_yz(j,k)
-          fac2 = wgllwgll_xz_3D(i,j,k) !or wgllwgll_xz(i,k)
-          fac3 = wgllwgll_xy_3D(i,j,k) !or wgllwgll_xy(i,j)
-
           ! sum contributions from each element to the global mesh using indirect addressing
 !$OMP ATOMIC
-          accel(1,iglob) = accel(1,iglob) &
-            - (fac1 * newtempx1(i,j,k) + fac2 * newtempx2(i,j,k) + fac3 * newtempx3(i,j,k) &
-                + accel_elastic_CPML(1,i,j,k))
+          accel(1,iglob) = accel(1,iglob) + sum_terms(1,i,j,k)
 !$OMP ATOMIC
-          accel(2,iglob) = accel(2,iglob) &
-            - (fac1 * newtempy1(i,j,k) + fac2 * newtempy2(i,j,k) + fac3 * newtempy3(i,j,k) &
-                + accel_elastic_CPML(2,i,j,k))
+          accel(2,iglob) = accel(2,iglob) + sum_terms(2,i,j,k)
 !$OMP ATOMIC
-          accel(3,iglob) = accel(3,iglob) &
-            - (fac1 * newtempz1(i,j,k) + fac2 * newtempz2(i,j,k) + fac3 * newtempz3(i,j,k) &
-                + accel_elastic_CPML(3,i,j,k))
+          accel(3,iglob) = accel(3,iglob) + sum_terms(3,i,j,k)
         enddo
       enddo
     enddo
