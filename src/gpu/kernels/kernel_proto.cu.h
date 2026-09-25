@@ -1226,7 +1226,10 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
                   realw_const_p pml_convolution_coef_alpha,
                   realw_const_p pml_convolution_coef_beta,
                   realw_const_p pml_convolution_coef_strain,
-                  realw_const_p pml_convolution_coef_abar);
+                  realw_const_p pml_convolution_coef_abar,
+                  realw_const_p d_minus_g,
+                  realw_const_p d_minus_deriv_gravity,
+                  const int GRAVITY);
 
 
 //

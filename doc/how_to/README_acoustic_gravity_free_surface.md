@@ -217,15 +217,6 @@ Note that this modification of the mass matrix in principle also affects the sta
 However, this only applies to free surface nodes and is likely negligible, but users might need extra care when choosing an appropriate time step `DT`.
 
 
-SPECFEM3D Cartesian assumes that gravity acts in the negative $z$-direction, thus in Cartesian coordinates $\mathbf{g} = (0, 0, -g)$ with $g > 0$, and
-the gravity acceleration vector is stored as `minus_g` (where `minus_g` $= -g < 0$).
-With this convention, the gravity volume term $\frac{1}{\kappa} \nabla \chi \cdot \mathbf{g}$ simplifies to:
-
-$$ \frac{1}{\kappa} \nabla \chi \cdot \mathbf{g} = - g \frac{1}{\kappa} \partial_z \chi $$
-
-Since $\nabla \chi$ is also computed for the stiffness matrix, the implementation of the gravity contribution will take advantage of this and happen in the same routine.
-
-
 > [!NOTE]
 > The fluid potential equation under this approximation leads to the fluid equation used by Hou et al. (2026)
 > to model coupled 2D earthquake-tsunami simulations.
@@ -240,7 +231,19 @@ Since $\nabla \chi$ is also computed for the stiffness matrix, the implementatio
 >
 > We currently use this same approximation in SPECFEM3D Cartesian for fluids with gravity.
 > The implementation is using the more general potential equation derived above such that also a non-homogeneous density can be dealt with.
-> Furthermore, we follow Komatitsch et al. (2005) and couple the perturbed fluid pressure $p^\ast$ with the solid stress as shown in the following.
+> Furthermore, we follow Komatitsch et al. (2005) and couple the perturbed fluid pressure $p^\ast$ with the solid stress.
+
+
+##### Implementation
+SPECFEM3D Cartesian assumes that gravity acts in the negative $z$-direction, thus in Cartesian coordinates $\mathbf{g} = (0, 0, -g)$ with $g > 0$, and
+the gravity acceleration vector is stored as `minus_g` (where `minus_g` $= -g < 0$).
+With this convention, the gravity volume term $\frac{1}{\kappa} \nabla \chi \cdot \mathbf{g}$ simplifies to:
+
+$$ \frac{1}{\kappa} \nabla \chi \cdot \mathbf{g} = - g \frac{1}{\kappa} \partial_z \chi $$
+
+Since $\nabla \chi$ is also computed for the stiffness matrix, the implementation of the gravity contribution will take advantage of this and happen in the same routine.
+
+For **PML elements**, the gravity volume term is added as well using the potential gradient `PML_dpotential_dzl` before the PML convolution is applied, consistent with the non-PML elements.
 
 
 ##### Coupling fluid-solid domains
@@ -265,12 +268,13 @@ $$ \int_\Gamma \mathbf{w} \cdot \left( -p^\ast \mathbf{I} \right) \cdot \hat{\ma
 
 
 Note that continuity only implies that the displacement in normal direction on the interface must be the same for fluid and solid regions.
-In SPECFEM3D Globe, it is assumed that the normal $\hat{\mathbf{n}}$ of the CMB and ICB interface aligns with vector $\mathbf{g}$.
-Therefore it simplifies the implementation by replacing $\mathbf{g} = -g \hat{\mathbf{n}}$ and the term
+
+
+In SPECFEM3D Globe, we strictly apply the quasi-hydrostatic approximation and as a consequence the normal $\hat{\mathbf{n}}$ of the CMB and ICB interface aligns with vector $\mathbf{g}$.
+This simplifies the coupling implementation by setting $\mathbf{g} = -g \hat{\mathbf{n}}$ and replacing term
 $\nabla \chi \cdot \mathbf{g} = - g \nabla \chi \cdot \hat{\mathbf{n}} = -g \rho (\mathbf{s}_f \cdot \hat{\mathbf{n}}) = - g \rho (\mathbf{s}_s \cdot \hat{\mathbf{n}})$.
 
-
-For a more general interface with topography, such as the ocean bottom, the interface normal $\hat{\mathbf{n}}$ is not parallel to $\mathbf{g}$,
+In SPECFEM3D Cartesian, we use the hydrostatic approximation as well and are strict in the alignment of $\mathbf{g}$ and the interface normal $\hat{\mathbf{n}}$ for elastic domains to simplify the surface integrals in the weak form. For fluid domains however, we allow $\mathbf{g}$ and $\hat{\mathbf{n}}$ to be oriented independently because we fix the direction of $\mathbf{g}$ to be vertical, but want to allow for topographic interface surfaces. The free surface of a fluid at rest would physically align to a geopotential level surface, and thus the collinearity of $\mathbf{g}$ and the surface normal would be given. For a more general interface with topography, such as the ocean bottom, the interface normal $\hat{\mathbf{n}}$ is not parallel to $\mathbf{g}$,
 and thus we must compute the original $\nabla \chi \cdot \mathbf{g}$ terms to account for tangential displacement contributions.
 
 
@@ -387,7 +391,7 @@ $$ \frac{\rho}{\kappa} \partial_t^2 \xi = \nabla \cdot (\nabla \chi) + \nabla \c
 > This would allow to directly implement the general equations of motions for a fluid under gravity.
 > Unfortunately, as explained in Chaljub & Valette (2004) and references therein, the numerical discretization of the elastic wave operator
 > leads to spurious zero-energy modes (since a medium with $\mu = 0$ has no restoring force to rotational deformation).
-> Therefore, to avoid these issues we will need adopt such a two potential approach as outlined above.
+> Therefore, to avoid these issues we will need to adopt such a two potential approach as outlined above.
 
 
 #### Neutral stratification ($N = 0$)

@@ -418,6 +418,8 @@ void FC_FUNC_(prepare_constants_device,
 
   // gravity flag initialization
   mp->gravity = 0;
+  mp->d_minus_g = NULL;
+  mp->d_minus_deriv_gravity = NULL;
 
   // rotation parameters
   mp->two_omega_rotation[0] = h_two_omega_rotation[0];
@@ -1517,10 +1519,8 @@ void FC_FUNC_(prepare_fields_gravity_device,
 
   mp->gravity = *GRAVITY;
   if (mp->gravity){
-
     gpuCreateCopy_todevice_realw((void**)&mp->d_minus_deriv_gravity,minus_deriv_gravity,mp->NGLOB_AB);
     gpuCreateCopy_todevice_realw((void**)&mp->d_minus_g,minus_g,mp->NGLOB_AB);
-
     // density
     if (mp->d_rhostore == NULL){
       // padded array

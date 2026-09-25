@@ -837,7 +837,9 @@
                          hprime_yy,hprime_zz, &
                          hprimewgll_yy,hprimewgll_zz, &
                          ibool, &
-                         irregular_element_number,xix_regular
+                         irregular_element_number,xix_regular, &
+                         jacobianstore,jacobian_regular,kappastore,wgll_cube, &
+                         GRAVITY,minus_g
 
   use specfem_par, only: wgllwgll_xy_3D,wgllwgll_xz_3D,wgllwgll_yz_3D
   !or: use specfem_par, only: wgllwgll_xy,wgllwgll_xz,wgllwgll_yz
@@ -895,13 +897,18 @@
   ! we replace potential_acoustic at "n" time step with
   ! we replace potential_acoustic with potential_acoustic_old with potential_acoustic_new
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: PML_dpotential_dxl_new,PML_dpotential_dyl_new,PML_dpotential_dzl_new
+  real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: sum_terms
 
   real(kind=CUSTOM_REAL) :: temp1l,temp2l,temp3l
   real(kind=CUSTOM_REAL) :: temp1l_old,temp2l_old,temp3l_old
   real(kind=CUSTOM_REAL) :: temp1l_new,temp2l_new,temp3l_new
 
   real(kind=CUSTOM_REAL) :: hp1,hp2,hp3
-  real(kind=CUSTOM_REAL) :: xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl
+  real(kind=CUSTOM_REAL) :: xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl,jacobianl
+
+  ! gravity
+  real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: gravity_term
+  real(kind=CUSTOM_REAL) :: fac_z
 
   integer :: i,j,k,l,ispec,ispec_irreg,iglob,ispec_p,num_elements
 #ifdef FORCE_VECTORIZATION
@@ -926,14 +933,16 @@
 !$OMP PML_potential_acoustic_old,PML_potential_acoustic_new, &
 !$OMP rmemory_dpotential_dxl,rmemory_dpotential_dyl,rmemory_dpotential_dzl,rmemory_potential_acoustic, &
 !$OMP spec_to_CPML,is_CPML,backward_simulation, &
-!$OMP xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore,gammaxstore,gammaystore,gammazstore &
+!$OMP xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore,gammaxstore,gammaystore,gammazstore, &
+!$OMP GRAVITY,minus_g,kappastore,jacobianstore,jacobian_regular,wgll_cube &
 !$OMP ) &
 !$OMP PRIVATE( &
 !$OMP ispec_p,ispec,ispec_irreg,ispec_CPML,i,j,k,iglob, &
 #ifdef FORCE_VECTORIZATION
 !$OMP ijk, &
 #endif
-!$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl, &
+!$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl,jacobianl, &
+!$OMP sum_terms,gravity_term,fac_z, &
 !$OMP hp1,hp2,hp3, &
 !$OMP temp1l,temp2l,temp3l, &
 !$OMP temp1l_old,temp2l_old,temp3l_old, &
@@ -1160,6 +1169,36 @@
       ENDDO_LOOP_IJK
     endif
 
+    ! adds gravity contribution
+    ! uses potential definition: s = 1/rho grad(chi)
+    ! for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
+    !
+    ! note: uses the potential gradient PML_dpotential_dzl before PML convolution,
+    !       similar as in compute_forces_acoustic() for non-PML elements
+    if (GRAVITY) then
+      ! gravity term: 1/kappa grad(chi) * g
+      ! assumes that g only acts in (negative) z-direction: 1/kappa grad(chi) . g = - g/kappa \partial_z chi
+      if (ispec_irreg /= 0) then
+        ! irregular element
+        DO_LOOP_IJK
+          jacobianl = jacobianstore(INDEX_IJK,ispec_irreg)
+          ! get factor - g/kappa
+          iglob = ibool(INDEX_IJK,ispec)
+          fac_z = minus_g(iglob) / kappastore(INDEX_IJK,ispec)
+          ! acts only in vertical direction
+          gravity_term(INDEX_IJK) = jacobianl * wgll_cube(INDEX_IJK) * fac_z * PML_dpotential_dzl(INDEX_IJK)
+        ENDDO_LOOP_IJK
+      else
+        ! regular element
+        jacobianl = jacobian_regular
+        DO_LOOP_IJK
+          iglob = ibool(INDEX_IJK,ispec)
+          fac_z = minus_g(iglob) / kappastore(INDEX_IJK,ispec)
+          gravity_term(INDEX_IJK) = jacobianl * wgll_cube(INDEX_IJK) * fac_z * PML_dpotential_dzl(INDEX_IJK)
+        ENDDO_LOOP_IJK
+      endif
+    endif
+
     ! sets C-PML elastic memory variables to compute stress sigma and form dot product with test vector
     !
     ! note: this routine also updates temp1,temp2,temp3 arrays to calculate the "default" contribution
@@ -1240,6 +1279,23 @@
       enddo
     end select
 
+    ! sum contributions
+    DO_LOOP_IJK
+      ! add GLL integration weights
+      ! alternative 1:
+      !sum_terms(i,j,k) = - (wgllwgll_yz(j,k) * newtemp1(i,j,k) &
+      !                    + wgllwgll_xz(i,k) * newtemp2(i,j,k) &
+      !                    + wgllwgll_xy(i,j) * newtemp3(i,j,k))
+      ! or alternative 2: vectorized using (i,j,k) 3D weight arrays (faster)
+      sum_terms(INDEX_IJK) = - (wgllwgll_yz_3D(INDEX_IJK) * newtemp1(INDEX_IJK) &
+                              + wgllwgll_xz_3D(INDEX_IJK) * newtemp2(INDEX_IJK) &
+                              + wgllwgll_xy_3D(INDEX_IJK) * newtemp3(INDEX_IJK) &
+                              + potential_dot_dot_acoustic_CPML(INDEX_IJK))
+    ENDDO_LOOP_IJK
+
+    ! adds gravity contribution
+    if (GRAVITY) sum_terms(:,:,:) = sum_terms(:,:,:) + gravity_term(:,:,:)
+
     ! sum contributions from each element to the global values
     ! note: this loop will not fully vectorize because it contains a dependency (through indirect addressing with array ibool())
     !       thus, instead of DO_LOOP_IJK we use do k=..;do j=..;do i=..,
@@ -1257,11 +1313,7 @@
           !
           ! or alternative 2: using (i,j,k) 3D weight arrays (faster)
 !$OMP ATOMIC
-          potential_dot_dot_acoustic(iglob) = potential_dot_dot_acoustic(iglob) &
-               - ( wgllwgll_yz_3D(i,j,k)*newtemp1(i,j,k) &
-                 + wgllwgll_xz_3D(i,j,k)*newtemp2(i,j,k) &
-                 + wgllwgll_xy_3D(i,j,k)*newtemp3(i,j,k) &
-                 + potential_dot_dot_acoustic_CPML(i,j,k))
+          potential_dot_dot_acoustic(iglob) = potential_dot_dot_acoustic(iglob) + sum_terms(i,j,k)
         enddo
       enddo
     enddo

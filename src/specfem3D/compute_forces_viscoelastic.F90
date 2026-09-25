@@ -898,7 +898,9 @@
                          hprimewgll_yy,hprimewgll_zz, &
                          ibool, &
                          SIMULATION_TYPE,NSPEC_ADJOINT, &
-                         irregular_element_number,xix_regular
+                         irregular_element_number,xix_regular, &
+                         jacobianstore,jacobian_regular,rhostore,wgll_cube, &
+                         GRAVITY,minus_deriv_gravity
 
   use specfem_par, only: wgllwgll_xy_3D,wgllwgll_xz_3D,wgllwgll_yz_3D
   !or: use specfem_par, only: wgllwgll_xy,wgllwgll_xz,wgllwgll_yz
@@ -1006,6 +1008,9 @@
   real(kind=CUSTOM_REAL) :: hp1,hp2,hp3
   real(kind=CUSTOM_REAL), dimension(NDIM,NGLLX,NGLLY,NGLLZ) :: sum_terms
 
+  ! for gravity
+  real(kind=CUSTOM_REAL) :: rho_s_Hzz,jacobianl,rhol
+
   ! local strain/attenuation parameters
   !real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: epsilondev_trace_loc
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ) :: &
@@ -1047,14 +1052,15 @@
 !$OMP rmemory_duy_dxl_y,rmemory_duy_dzl_y,rmemory_duz_dyl_y,rmemory_dux_dyl_y, &
 !$OMP rmemory_dux_dxl_z,rmemory_duy_dyl_z,rmemory_duz_dzl_z, &
 !$OMP rmemory_duz_dxl_z,rmemory_duz_dyl_z,rmemory_duy_dzl_z,rmemory_dux_dzl_z, &
-!$OMP rmemory_displ_elastic &
+!$OMP rmemory_displ_elastic, &
+!$OMP GRAVITY,rhostore,minus_deriv_gravity,jacobianstore,jacobian_regular &
 !$OMP ) &
 !$OMP PRIVATE( &
 !$OMP ispec_p,ispec,ispec_irreg,i,j,k,l,iglob,ispec_CPML, &
 #ifdef FORCE_VECTORIZATION
 !$OMP ijk, &
 #endif
-!$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl, &
+!$OMP xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl,jacobianl,rhol,rho_s_Hzz, &
 !$OMP duxdxl,duxdyl,duxdzl,duydxl,duydyl,duydzl,duzdxl,duzdyl,duzdzl, &
 !$OMP hp1,hp2,hp3,fac1,fac2,fac3,sum_terms, &
 !$OMP dummyx_loc,dummyy_loc,dummyz_loc, &
@@ -1080,7 +1086,7 @@
 !$OMP hprime_xx,hprime_xxT,hprimewgll_xxT,hprimewgll_xx, &
 !$OMP hprime_yy,hprimewgll_yy, &
 !$OMP hprime_zz,hprimewgll_zz, &
-!$OMP wgllwgll_yz_3D,wgllwgll_xz_3D,wgllwgll_xy_3D &
+!$OMP wgllwgll_yz_3D,wgllwgll_xz_3D,wgllwgll_xy_3D,wgll_cube &
 !$OMP )
 
   ! loop over spectral elements
@@ -1533,7 +1539,8 @@
                                               rmemory_dux_dxl_y, rmemory_duz_dzl_y, rmemory_duy_dyl_y, &
                                               rmemory_duy_dxl_y, rmemory_duy_dzl_y, rmemory_duz_dyl_y, rmemory_dux_dyl_y, &
                                               rmemory_dux_dxl_z, rmemory_duy_dyl_z, rmemory_duz_dzl_z, &
-                                              rmemory_duz_dxl_z, rmemory_duz_dyl_z, rmemory_duy_dzl_z, rmemory_dux_dzl_z)
+                                              rmemory_duz_dxl_z, rmemory_duz_dyl_z, rmemory_duy_dzl_z, rmemory_dux_dzl_z, &
+                                              dummyx_loc,dummyy_loc,dummyz_loc,ibool)
 
     ! calculates contribution from each C-PML element to update acceleration
     call pml_compute_accel_contribution_elastic(ispec,ispec_CPML,displ,veloc, &
@@ -1641,6 +1648,37 @@
       sum_terms(3,INDEX_IJK) = - (fac1 * newtempz1(INDEX_IJK) + fac2 * newtempz2(INDEX_IJK) + fac3 * newtempz3(INDEX_IJK) &
                                + accel_elastic_CPML(3,INDEX_IJK))
     ENDDO_LOOP_IJK
+
+    ! adds gravity H term: rho s . H
+    ! (see compute_element_gravity() in compute_element.F90 and doc/how_to/README_elastic_gravity.md)
+    if (GRAVITY) then
+      ! only vertical component Hzz = minus_deriv_gravity is non-zero (g acts in negative z-direction)
+      ! note: for constant g, minus_deriv_gravity == 0 and this term vanishes
+      if (ispec_irreg /= 0) then
+        ! irregular element
+        DO_LOOP_IJK
+          jacobianl = jacobianstore(INDEX_IJK,ispec_irreg)
+          rhol = rhostore(INDEX_IJK,ispec)
+          iglob = ibool(INDEX_IJK,ispec)
+          ! precompute term
+          rho_s_Hzz = jacobianl * wgll_cube(INDEX_IJK) * rhol * dummyz_loc(INDEX_IJK) * minus_deriv_gravity(iglob)
+          ! add term
+          sum_terms(3,INDEX_IJK) = sum_terms(3,INDEX_IJK) + rho_s_Hzz
+        ENDDO_LOOP_IJK
+      else
+        ! regular element
+        jacobianl = jacobian_regular
+        DO_LOOP_IJK
+          rhol = rhostore(INDEX_IJK,ispec)
+          iglob = ibool(INDEX_IJK,ispec)
+          ! precompute term
+          rho_s_Hzz = jacobianl * wgll_cube(INDEX_IJK) * rhol * dummyz_loc(INDEX_IJK) * minus_deriv_gravity(iglob)
+          ! add term
+          sum_terms(3,INDEX_IJK) = sum_terms(3,INDEX_IJK) + rho_s_Hzz
+        ENDDO_LOOP_IJK
+      endif
+    endif
+
 
     do k = 1,NGLLZ
       do j = 1,NGLLY

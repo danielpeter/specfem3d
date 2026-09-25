@@ -256,7 +256,7 @@ contains
       xixl = xix_regular
 
       DO_LOOP_IJK
-        ! form dot product with test vector, non-symmetric form (which is useful in the case of PML)
+        ! form dot product with test vector, non-symmetric form
         tempx1(INDEX_IJK) = jacobianl * sigma_xx(INDEX_IJK) * xixl ! this goes to accel_x
         tempy1(INDEX_IJK) = jacobianl * sigma_xy(INDEX_IJK) * xixl ! this goes to accel_y
         tempz1(INDEX_IJK) = jacobianl * sigma_xz(INDEX_IJK) * xixl ! this goes to accel_z
@@ -496,7 +496,7 @@ contains
         gammazl = gammazstore(INDEX_IJK,ispec_irreg)
         jacobianl = jacobianstore(INDEX_IJK,ispec_irreg)
 
-        ! form dot product with test vector, non-symmetric form (which is useful in the case of PML)
+        ! form dot product with test vector, non-symmetric form
         tempx1(INDEX_IJK) = jacobianl * &
                             (sigma_xx(INDEX_IJK) * xixl + sigma_yx(INDEX_IJK) * xiyl + sigma_zx(INDEX_IJK) * xizl)
         tempy1(INDEX_IJK) = jacobianl * &
