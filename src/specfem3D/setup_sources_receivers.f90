@@ -192,10 +192,13 @@
   ! user output
   if (myrank == 0) then
     write(IMAIN,*)
-    write(IMAIN,*) 'sources: ',NSOURCES
+    write(IMAIN,*) 'Sources'
+    write(IMAIN,'(1x,7("="))')
+    write(IMAIN,*)
+    write(IMAIN,*) '  Total number of sources: ',NSOURCES
     ! finite fault simulations ignore CMT and force sources
     if (HAS_FINITE_FAULT_SOURCE) &
-      write(IMAIN,*) '         finite fault simulation'
+      write(IMAIN,*) '  Finite fault simulation'
     call flush_IMAIN()
   endif
 
