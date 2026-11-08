@@ -111,6 +111,7 @@ void FC_FUNC_(prepare_constants_device,
                                         int* UNDO_ATTENUATION_AND_OR_PML,
                                         int* PML_CONDITIONS,
                                         int* USE_CUDA_AWARE_MPI_f,
+                                        int* ROTATION_f,
                                         realw* h_two_omega_rotation,
                                         realw* h_b_two_omega_rotation) {
 
@@ -422,6 +423,7 @@ void FC_FUNC_(prepare_constants_device,
   mp->d_minus_deriv_gravity = NULL;
 
   // rotation parameters
+  mp->rotation = *ROTATION_f;
   mp->two_omega_rotation[0] = h_two_omega_rotation[0];
   mp->two_omega_rotation[1] = h_two_omega_rotation[1];
   mp->two_omega_rotation[2] = h_two_omega_rotation[2];

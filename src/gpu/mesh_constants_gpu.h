@@ -866,6 +866,7 @@ typedef struct mesh_ {
   int lts_max_nibool_interfaces_boundary;
 
   // rotation
+  int rotation;
   realw two_omega_rotation[3];
   realw b_two_omega_rotation[3];
 

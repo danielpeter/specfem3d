@@ -835,7 +835,7 @@ static void sf_launch_phase(Mesh* mp, CGSolver* cg, int iphase, int num_elements
             mp->d_c22store,mp->d_c23store,mp->d_c24store,mp->d_c25store,mp->d_c26store,mp->d_c33store,
             mp->d_c34store,mp->d_c35store,mp->d_c36store,mp->d_c44store,mp->d_c45store,mp->d_c46store,
             mp->d_c55store,mp->d_c56store,mp->d_c66store,
-            mp->ROTATION,
+            mp->rotation,
             mp->d_rhostore,mp->d_wgll_cube,
             omega_x,omega_y,omega_z,
             cg->stress,cg->strain,cg->NSPEC_AB);

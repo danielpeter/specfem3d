@@ -105,6 +105,7 @@
                                 UNDO_ATTENUATION_AND_OR_PML, &
                                 PML_CONDITIONS, &
                                 USE_CUDA_AWARE_MPI, &
+                                ROTATION, &
                                 two_omega_rotation, &
                                 b_two_omega_rotation)
 
