@@ -37,7 +37,7 @@ module petsc_interfaces
     !> @param[in]  nibool_interfaces_ext_mesh   Node count per interface.
     !> @param[in]  ibool_interfaces_ext_mesh    1-based node indices (column-major).
     !> @param[in]  max_nibool                   Leading dimension of ibool array.
-    !> @param[in]  my_neighbors_ext_mesh        MPI rank of each interface neighbour.
+    !> @param[in]  my_neighbors_ext_mesh        MPI rank of each interface neighbor.
     !> @param[in]  xstore                       X coordinates of local/global nodes.
     !> @param[in]  ystore                       Y coordinates of local/global nodes.
     !> @param[in]  zstore                       Z coordinates of local/global nodes.

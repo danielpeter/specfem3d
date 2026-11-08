@@ -9,7 +9,7 @@ contains
     ! call the actual implementation
     call static_problem_impl()
 
-    if(ssol%SAVE_STATIC_FIELD) then
+    if (ssol%SAVE_STATIC_FIELD) then
       call save_static_field_bin()
     endif
 
@@ -21,7 +21,7 @@ contains
   subroutine save_static_field_bin()
     use constants, only: CUSTOM_REAL,MAX_STRING_LEN
     use specfem_par, only: NSPEC_AB,NGLLX,NGLLY,NGLLZ,ibool,myrank,LOCAL_PATH
-    use specfem_par_elastic,only : displ
+    use specfem_par_elastic, only: displ
     implicit none
 
     !  local
@@ -33,7 +33,7 @@ contains
     allocate(buffer(NGLLX,NGLLY,NGLLZ,NSPEC_AB))
 
 
-    if(myrank == 0) then
+    if (myrank == 0) then
       write(*,*)
       write(*,*) '----------------------------------------'
       write(*,*) 'Writing static fields to disk ...'
@@ -101,7 +101,7 @@ contains
     ! for static problem, we can save the field at receivers as well, for easier comparison with observations
     ! this is optional and can be controlled by a parameter
     use specfem_par
-    use specfem_par_elastic,only : displ
+    use specfem_par_elastic, only: displ
     implicit none
 
     ! local
@@ -129,7 +129,7 @@ contains
       ! interpolate displacements
       do icomp = 1,15
         do k = 1,NGLLZ; do j = 1,NGLLY; do i = 1,NGLLX
-          if(icomp <= 3) then
+          if (icomp <= 3) then
             iglob = ibool(i,j,k,ispec)
             temp(i,j,k) = displ(icomp,iglob)
           else if (icomp <= 9) then
@@ -150,8 +150,8 @@ contains
     sisname = 'static.sem'
     filename = trim(OUTPUT_FILES) // '/' // trim(sisname)
     do i = 0, NPROC -1
-      if(myrank == i) then
-        if(myrank == 0) then
+      if (myrank == i) then
+        if (myrank == 0) then
           open(unit=40,file=trim(filename),status='replace',form='formatted')
         else
           open(unit=40,file=trim(filename),status='old',form='formatted',position='append')
@@ -180,7 +180,7 @@ contains
   subroutine static_problem_impl()
     use constants, only: MAX_STRING_LEN,NDIM
     use specfem_par, only: NGLOB_AB,NGLLX,NGLLY,NGLLZ,myrank,GPU_MODE,Mesh_pointer
-    use specfem_par_elastic, only : displ
+    use specfem_par_elastic, only: displ
     implicit none
 
     ! local
@@ -196,12 +196,12 @@ contains
     real(kind=dp), dimension(:, :), allocatable :: r, p, Ap, z, inv_pred, u
     real(kind=CUSTOM_REAL),dimension(:,:), allocatable :: p_cr, Ap_cr, z_cr,kdotu
 
-    if(ssol%USE_PETSC_AS_BACKEND) then
+    if (ssol%USE_PETSC_AS_BACKEND) then
       call ssol%execute() ! call PETSc backend solver
       return
     endif
 
-    if(GPU_MODE) then
+    if (GPU_MODE) then
       if (ssol%cg_gpu_ptr == 0) call create_cg_gpu_backend()
 
       call run_cg_solver_gpu(ssol%cg_gpu_ptr, Mesh_pointer, NGLOB_AB, ssol%omega, &
@@ -223,7 +223,7 @@ contains
 
     allocate(kdotu(NDIM,NGLOB_AB), r(NDIM,NGLOB_AB), p(NDIM,NGLOB_AB), &
              Ap(NDIM,NGLOB_AB), z(NDIM,NGLOB_AB),inv_pred(NDIM,NGLOB_AB))
-    allocate(p_cr(NDIM,NGLOB_AB), Ap_cr(NDIM,NGLOB_AB), z_cr(NDIM,NGLOB_AB),&
+    allocate(p_cr(NDIM,NGLOB_AB), Ap_cr(NDIM,NGLOB_AB), z_cr(NDIM,NGLOB_AB), &
              u(NDIM,NGLOB_AB))
 
     ! preconditioner are set to 1
@@ -467,7 +467,7 @@ contains
 
 
   subroutine compute_forces_phase(displ,iphase,is_nonlinear,kdotu,stress_tensor,strain_tensor)
-    use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM,&
+    use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM, &
                         N_SLS,ONE_THIRD,FOUR_THIRDS,m1,m2
     use specfem_par, only: NGLOB_AB, ibool
     use specfem_par_elastic, only: nspec_inner_elastic,nspec_outer_elastic,phase_ispec_inner_elastic
@@ -512,7 +512,7 @@ contains
       ! compute local forces and stress/strain
       call compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc, &
                                 force_x,force_y,force_z, &
-                                is_nonlinear, .true.,&
+                                is_nonlinear, .true., &
                                 stress_loc,strain_loc)
 
       ! scatter local forces to global kdotu
@@ -530,15 +530,15 @@ contains
     enddo ! ispec_p
   end subroutine compute_forces_phase
 
-  subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc,&
-                                        force_x,force_y,force_z,&
-                                        is_nonlinear,compute_stress_and_strain,&
+  subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc, &
+                                        force_x,force_y,force_z, &
+                                        is_nonlinear,compute_stress_and_strain, &
                                         stress_loc,strain_loc)
-    use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM,&
+    use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM, &
                         N_SLS,ONE_THIRD,FOUR_THIRDS,m1,m2
     use specfem_par, only: xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore, &
                           gammaxstore,gammaystore,gammazstore,jacobianstore, &
-                          rhostore,&
+                          rhostore, &
                           hprime_xx,hprime_xxT, &
                           hprimewgll_xx,hprimewgll_xxT, &
                           kappastore,mustore,ANISOTROPY,ROTATION
@@ -645,7 +645,7 @@ contains
         endif
 
         ! save strain/Green strain tensor, voigt notation
-        if(compute_stress_and_strain) then
+        if (compute_stress_and_strain) then
           strain_loc(i,j,k,1) = strain_xx
           strain_loc(i,j,k,2) = strain_yy
           strain_loc(i,j,k,3) = strain_zz
@@ -717,7 +717,7 @@ contains
 
         ! note stress is the second Piola-Kirchhoff stress if is_nonlinear is true
         ! save stress tensor,voigt notation
-        if(compute_stress_and_strain) then
+        if (compute_stress_and_strain) then
            stress_loc(i,j,k,1) = sigma_xx
            stress_loc(i,j,k,2) = sigma_yy
            stress_loc(i,j,k,3) = sigma_zz
@@ -731,7 +731,7 @@ contains
         sigma_zx = sigma_xz
         sigma_zy = sigma_yz
 
-        if(is_nonlinear) then
+        if (is_nonlinear) then
           ! we should use first Piola-Kirchhoff stress for force computation
           call second2firstPK_stress(&
                sigma_xx,sigma_xy,sigma_xz, &
@@ -777,7 +777,7 @@ contains
       do k = 1,NGLLZ;do j = 1,NGLLY; do i = 1,NGLLX
 
         ! compute rotational forces if needed
-        if(ROTATION) then
+        if (ROTATION) then
           ! add centrifugal forces
           ! omega x u
           call cross_product(ssol%omega(1),ssol%omega(2),ssol%omega(3), &
@@ -844,7 +844,7 @@ contains
     ! local sum
     local_sum = sum(vec1 / a * vec2 / b * spread(inv_mult_,1,NDIM))
 
-    ! mpi reduce
+    ! MPI reduce
     call sum_all_all_dp(local_sum,temp)
     psum = temp * a * b ! scale back the sum by the max values of the vectors to get the correct inner product
 
@@ -852,9 +852,9 @@ contains
 
   ! utilities for boundary conditions
   pure subroutine enforce_roller_bc(vec)
-    use constants,only: NGLLSQUARE
-    use specfem_par,only: NGLOB_AB, NDIM,ibool
-    use specfem_par,only : num_roller_bdry_faces, roller_bdry_ispec, roller_bdry_ijk, roller_bdry_normal
+    use constants, only: NGLLSQUARE
+    use specfem_par, only: NGLOB_AB, NDIM,ibool
+    use specfem_par, only: num_roller_bdry_faces, roller_bdry_ispec, roller_bdry_ijk, roller_bdry_normal
 
     implicit none
 
@@ -875,7 +875,7 @@ contains
         k = roller_bdry_ijk(3,igll2,iface)
         iglob = ibool(i,j,k,ispec)
 
-        if(mask_nodes(iglob)) cycle ! skip if node has already been processed by another face
+        if (mask_nodes(iglob)) cycle ! skip if node has already been processed by another face
 
         normal_vec(:) = roller_bdry_normal(:,igll2,iface)
         vec(:,iglob) = vec(:,iglob) - dot_product(vec(:,iglob),normal_vec)*normal_vec
@@ -886,9 +886,9 @@ contains
   end subroutine enforce_roller_bc
 
   pure subroutine enforce_fixed_bc(vec)
-    use constants,only: NGLLSQUARE
-    use specfem_par,only: NGLOB_AB, NDIM,ibool
-    use specfem_par,only : num_fixed_bdry_faces, fixed_bdry_ijk,fixed_bdry_ispec
+    use constants, only: NGLLSQUARE
+    use specfem_par, only: NGLOB_AB, NDIM,ibool
+    use specfem_par, only: num_fixed_bdry_faces, fixed_bdry_ijk,fixed_bdry_ispec
 
     implicit none
 

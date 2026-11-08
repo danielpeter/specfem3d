@@ -66,5 +66,5 @@ program prog_static_centrifugal
   call finalize_mpi()
 
 
-  
+
 end program prog_static_centrifugal

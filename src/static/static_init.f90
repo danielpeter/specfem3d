@@ -1,9 +1,9 @@
-submodule (static_module) static_init 
+submodule (static_module) static_init
 
-contains 
+contains
 
   subroutine initialize_static_module
-    use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ 
+    use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ
     use specfem_par, only: nglob => NGLOB_AB, nspec => NSPEC_AB
     implicit none
 
@@ -16,7 +16,7 @@ contains
     ! read parameters for static solver
     call read_params_static()
 
-    ! create PETSc backend if enabled
+    ! create PETSc backendif enabled
     call ssol%init_petsc()
 
     ! get external force from file and interpolate to global points, store in force_ext
@@ -32,11 +32,11 @@ contains
     implicit none
     integer :: ier
 
-    if(myrank == 0) then 
+    if (myrank == 0) then
       call open_parameter_file(ier)
       if (ier /= 0) then
-        print*, "Error opening parameter file for static module initialization"
-        stop 
+        print *, "Error opening parameter file for static module initialization"
+        stop
       endif
 
       ! read static solver parameters
@@ -47,10 +47,10 @@ contains
       ! read USE_PETSC_AS_BACKEND parameter
       call read_value_logical(ssol%USE_PETSC_AS_BACKEND, "USE_PETSC_AS_BACKEND",ier)
       if (ier /= 0) then
-        !print*, "no USE_PETSC_AS_BACKEND specified, default to true"
+        !print *, "no USE_PETSC_AS_BACKEND specified, default to true"
         ssol%USE_PETSC_AS_BACKEND = .false.
       endif
-      print*, "USE_PETSC_AS_BACKEND = ", ssol%USE_PETSC_AS_BACKEND
+      print *, "USE_PETSC_AS_BACKEND = ", ssol%USE_PETSC_AS_BACKEND
 
 
       ! close
@@ -67,47 +67,47 @@ contains
   subroutine read_ext_force()
     use constants, only: myrank,MAX_STRING_LEN
     use specfem_par, only: nspec => NSPEC_AB
-    use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ,wxgll,wygll,wzgll 
+    use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ,wxgll,wygll,wzgll
     use specfem_par, only: ibool,xstore,ystore,zstore,jacobianstore,ROTATION
-    use specfem_par, only: NPROC,NGLOB_AB,rhostore,&
+    use specfem_par, only: NPROC,NGLOB_AB,rhostore, &
                           buffer_send_vector_ext_mesh,buffer_recv_vector_ext_mesh, &
                           num_interfaces_ext_mesh,max_nibool_interfaces_ext_mesh, &
                           nibool_interfaces_ext_mesh,ibool_interfaces_ext_mesh, &
-                          my_neighbors_ext_mesh,&
+                          my_neighbors_ext_mesh, &
                           request_send_vector_ext_mesh,request_recv_vector_ext_mesh
     use specfem_par, only: fixed_bdry_ijk, fixed_bdry_ispec,num_fixed_bdry_faces
     use specfem_par, only: num_roller_bdry_faces,roller_bdry_ijk, &
                             roller_bdry_ispec, roller_bdry_normal
     use petsc_interfaces, only: fill_vec_petsc
     implicit none
-    
-    integer :: i,j,k,iglob,ier,ispec,iface,igll2 
+
+    integer :: i,j,k,iglob,ier,ispec,iface,igll2
     integer :: nx,ny,nz
-    real(kind=dp) :: xmin,xmax,ymin,ymax,zmin,zmax 
-    character(len=MAX_STRING_LEN) :: force_filename 
+    real(kind=dp) :: xmin,xmax,ymin,ymax,zmin,zmax
+    character(len=MAX_STRING_LEN) :: force_filename
     integer,parameter :: IO_UNIT = 10
     real(kind=dp),allocatable :: tomo_x(:),tomo_y(:),tomo_z(:)
     real(kind=dp),allocatable :: tomo_force(:,:,:,:)
     real(kind=dp) :: fp(NDIM), temp, normal_vec(NDIM)
-    real(kind=CUSTOM_REAL) :: omega(NDIM), rot_org(NDIM),tempx,tempy,tempz 
+    real(kind=CUSTOM_REAL) :: omega(NDIM), rot_org(NDIM),tempx,tempy,tempz
     real(kind=CUSTOM_REAL) :: xp, yp,zp
 
     ! element wise force terms
     real(kind=dp), allocatable :: elem_force(:,:,:,:,:) ! shape(NDIM,NGLLX,NGLLY,NGLLZ,nspec)
 
     ! read and interpolate force_ext from file
-    if(myrank == 0) then 
+    if (myrank == 0) then
       ! open Par_file
       call open_parameter_file(ier)
       if (ier /= 0) then
-        print*, "Error opening parameter file for static module initialization"
-        stop 
+        print *, "Error opening parameter file for static module initialization"
+        stop
       endif
 
       ! read whether the model has a rotation system
       call read_value_string(force_filename, "STATIC_FORCE_FILE",ier)
       if (ier /= 0) then
-        print*, "no STATIC_FORCE_FILE specified, assuming zero external force"
+        print *, "no STATIC_FORCE_FILE specified, assuming zero external force"
         nx = 2; ny = 2; nz = 2
         xmin = 0.0_dp; xmax = 1.0_dp
         ymin = 0.0_dp; ymax = 1.0_dp
@@ -117,10 +117,10 @@ contains
         allocate(tomo_force(nx,ny,nz,NDIM))
         tomo_force(:,:,:,:) = 0.0_dp
       else
-        print*, "Reading static force from file: ", trim(force_filename)
+        print *, "Reading static force from file: ", trim(force_filename)
         open(unit=IO_UNIT, file=trim(force_filename), status='old', action='read', iostat=ier)
         if (ier /= 0) then
-          print*, "Error opening static force file: ", trim(force_filename)
+          print *, "Error opening static force file: ", trim(force_filename)
           stop
         endif
 
@@ -138,7 +138,7 @@ contains
         enddo; enddo; enddo
 
         close(IO_UNIT)
-      endif 
+      endif
 
       ! set tomo_x/y/z based on bounds and dimensions
       do i = 1, nx
@@ -165,9 +165,9 @@ contains
     call bcast_all_singledp(ymax)
     call bcast_all_singledp(zmin)
     call bcast_all_singledp(zmax)
-    
+
     ! broadcast tomo_x/y/z and tomo_force to all ranks
-    if(myrank /= 0) then
+    if (myrank /= 0) then
       allocate(tomo_x(nx), tomo_y(ny), tomo_z(nz))
       allocate(tomo_force(nx,ny,nz,NDIM))
     endif
@@ -183,26 +183,26 @@ contains
     omega(:) = 0.0_CUSTOM_REAL
     rot_org(:) = 0.0_CUSTOM_REAL
 
-    if(ROTATION) then
-      if(myrank == 0) then
+    if (ROTATION) then
+      if (myrank == 0) then
         call open_parameter_file(ier)
         call read_value_string(force_filename, "ROTATION_OMEGA",ier)
          if (ier /= 0) then
-          print*, "Error reading ROTATION_OMEGA from parameter file, no rotation will be applied"
-          stop 
+          print *, "Error reading ROTATION_OMEGA from parameter file, no rotation will be applied"
+          stop
          endif
         read(force_filename,*) omega
 
         call read_value_string(force_filename, "ROTATION_ORIGIN",ier)
         if (ier /= 0) then
-          print*, "Error reading ROTATION_ORIGIN from parameter file, no rotation will be applied"
-          stop 
+          print *, "Error reading ROTATION_ORIGIN from parameter file, no rotation will be applied"
+          stop
         endif
         read(force_filename,*) rot_org
 
         ! print rotation parameters
-        print*, "Applying rotation with omega = ", omega
-        print*, "Rotation origin = ", rot_org
+        print *, "Applying rotation with omega = ", omega
+        print *, "Rotation origin = ", rot_org
 
         call close_parameter_file()
       endif
@@ -227,8 +227,8 @@ contains
           do i = 1, NGLLX
             iglob = ibool(i,j,k,ispec)
             temp = jacobianstore(i,j,k,ispec) * wxgll(i)  * wygll(j) * wzgll(k)
-            call trilinear_interp(nx,ny,nz,tomo_x,tomo_y,tomo_z,tomo_force,&
-                                  dble(xstore(iglob)),dble(ystore(iglob)),dble(zstore(iglob)),&
+            call trilinear_interp(nx,ny,nz,tomo_x,tomo_y,tomo_z,tomo_force, &
+                                  dble(xstore(iglob)),dble(ystore(iglob)),dble(zstore(iglob)), &
                                   fp)
             elem_force(:,i,j,k,ispec) = fp * temp
           enddo
@@ -243,17 +243,17 @@ contains
           do i = 1, NGLLX
             iglob = ibool(i,j,k,ispec)
             temp = jacobianstore(i,j,k,ispec) * wxgll(i)  * wygll(j) * wzgll(k)
-            temp = rhostore(i,j,k,ispec) * temp 
+            temp = rhostore(i,j,k,ispec) * temp
 
             ! shift to rotation origin
             xp = xstore(iglob) - rot_org(1)
             yp = ystore(iglob) - rot_org(2)
             zp = zstore(iglob) - rot_org(3)
 
-            ! omega x r 
+            ! omega x r
             call cross_product(omega(1), omega(2), omega(3), xp, yp, zp, tempx, tempy, tempz)
             xp = tempx; yp = tempy; zp = tempz
-            
+
             ! omega x (omega x r)
             call cross_product(omega(1), omega(2), omega(3), xp, yp, zp, tempx, tempy, tempz)
 
@@ -267,16 +267,16 @@ contains
       enddo
     enddo
 
-    ! apply fixed boundary conditions 
+    ! apply fixed boundary conditions
     do iface = 1, num_fixed_bdry_faces
     !do iface = 1,0 ! do nothing --- IGNORE ---
       ispec = fixed_bdry_ispec(iface)
 
-      do igll2 = 1, NGLLX*NGLLZ 
+      do igll2 = 1, NGLLX*NGLLZ
         i = fixed_bdry_ijk(1,igll2,iface)
         j = fixed_bdry_ijk(2,igll2,iface)
         k = fixed_bdry_ijk(3,igll2,iface)
-        
+
         elem_force(:,i,j,k,ispec) = 0.0_dp
       enddo
     enddo
@@ -285,28 +285,28 @@ contains
     do iface = 1, num_roller_bdry_faces
       ispec = roller_bdry_ispec(iface)
 
-      do igll2 = 1, NGLLX*NGLLZ 
+      do igll2 = 1, NGLLX*NGLLZ
         i = roller_bdry_ijk(1,igll2,iface)
         j = roller_bdry_ijk(2,igll2,iface)
         k = roller_bdry_ijk(3,igll2,iface)
-        
+
         normal_vec(:) = roller_bdry_normal(:,igll2,iface)
         fp(:) = elem_force(:,i,j,k,ispec)
 
-        fp = fp -dot_product(fp, normal_vec) * normal_vec ! remove normal component of the force    
+        fp = fp -dot_product(fp, normal_vec) * normal_vec ! remove normal component of the force
         elem_force(:,i,j,k,ispec) = fp
       enddo
     enddo
 
     ! check if PETSc assembly is enabled, if so, we need to assemble the global force vector using MPI communication, otherwise we can directly store the interpolated force in force_ext and let the Fortran solver handle the assembly
-    if(ssol%USE_PETSC_AS_BACKEND) then 
-      if(myrank == 0) then
-        print*,'-------------------------------'
-        print*, "Assembling global force vector for PETSc backend..."
-        print*,'-------------------------------'
-      end if
+    if (ssol%USE_PETSC_AS_BACKEND) then
+      if (myrank == 0) then
+        print *,'-------------------------------'
+        print *, "Assembling global force vector for PETSc backend..."
+        print *,'-------------------------------'
+      endif
       call fill_vec_petsc(ssol%petsc_ptr, elem_force(:,:,:,:,:))
-    else 
+    else
       ! directly store the interpolated force in force_ext
       ssol%force_ext(:,:) = 0.0_CUSTOM_REAL
       do ispec = 1, nspec
@@ -320,7 +320,7 @@ contains
         enddo
       enddo
 
-      ! mpi sync 
+      ! MPI sync
       call assemble_MPI_vector_async_send(NPROC,NGLOB_AB,ssol%force_ext, &
                                           buffer_send_vector_ext_mesh,buffer_recv_vector_ext_mesh, &
                                           num_interfaces_ext_mesh,max_nibool_interfaces_ext_mesh, &
@@ -336,7 +336,7 @@ contains
     endif
 
     ! free tomo arrays
-    if (allocated(tomo_x)) then 
+    if (allocated(tomo_x)) then
       deallocate(tomo_x, tomo_y, tomo_z, tomo_force)
       deallocate(elem_force)
     endif
@@ -353,7 +353,7 @@ contains
                                     num_interfaces_ext_mesh,max_nibool_interfaces_ext_mesh, &
                                     nibool_interfaces_ext_mesh,ibool_interfaces_ext_mesh, &
                                     my_neighbors_ext_mesh)
-  
+
     ! inverse
     where(inv_mult_ == 0.0_CUSTOM_REAL)
       inv_mult_ = 1.0_CUSTOM_REAL
@@ -362,11 +362,11 @@ contains
 
   end subroutine prepare_inv_mult
 
-  subroutine trilinear_interp(nx,ny,nz,tomo_x,tomo_y,tomo_z,&
+  subroutine trilinear_interp(nx,ny,nz,tomo_x,tomo_y,tomo_z, &
                             tomo_force,xp,yp,zp,fp)
-    use constants,only: NDIM
+    use constants, only: NDIM
     implicit none
-    
+
     integer, intent(in) :: nx, ny, nz
 
     real(kind=dp), intent(in) :: tomo_x(nx), tomo_y(ny), tomo_z(nz)
@@ -374,7 +374,7 @@ contains
     real(kind=dp), intent(in) :: xp, yp, zp
     real(kind=dp), intent(out) :: fp(3)
 
-  
+
     integer :: i,j,k
     real(kind=dp) :: x1,x2,y1,y2,z1,z2
     real(kind=dp) :: xd,yd,zd
@@ -420,7 +420,7 @@ contains
     integer, parameter :: NGLL3 = NGLLX*NGLLY*NGLLZ
     class(static_solver_class), intent(inout) :: this
 
-    if(.not. this%USE_PETSC_AS_BACKEND) return
+    if (.not. this%USE_PETSC_AS_BACKEND) return
 
     ! allocate owner ranks
     allocate(this%owner_rank(nglob))
@@ -447,7 +447,7 @@ contains
 
     class(static_solver_class), intent(inout) :: this
 
-    if(.not. this%USE_PETSC_AS_BACKEND) return
+    if (.not. this%USE_PETSC_AS_BACKEND) return
 
     ! destroy PETSc solver context
     call cleanup_petsc(this%petsc_ptr)

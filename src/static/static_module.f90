@@ -1,6 +1,6 @@
 module static_module
   use iso_fortran_env, only: dp => real64
-  use constants,only: NDIM
+  use constants, only: NDIM
   implicit none
   private
 
@@ -93,9 +93,9 @@ module static_module
       real(kind=CUSTOM_REAL), dimension(:,:,:,:,:), intent(out) :: stress_tensor,strain_tensor
     end subroutine compute_forces_phase
 
-    module subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc,&
-                                          force_x,force_y,force_z,&
-                                          is_nonlinear,compute_stress_and_strain,&
+    module subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc, &
+                                          force_x,force_y,force_z, &
+                                          is_nonlinear,compute_stress_and_strain, &
                                           stress_loc,strain_loc)
       use constants, only: NGLLX,NGLLY,NGLLZ
       integer, intent(in) :: ispec
@@ -129,12 +129,12 @@ module static_module
     end subroutine cross_product
 
     pure module subroutine enforce_roller_bc(vec)
-      use specfem_par,only: NGLOB_AB
+      use specfem_par, only: NGLOB_AB
       real(kind=dp),intent(inout) :: vec(NDIM,NGLOB_AB)
     end subroutine enforce_roller_bc
 
     pure module subroutine enforce_fixed_bc(vec)
-      use specfem_par,only: NGLOB_AB
+      use specfem_par, only: NGLOB_AB
       real(kind=dp),intent(inout) :: vec(NDIM,NGLOB_AB)
     end subroutine enforce_fixed_bc
 
@@ -155,14 +155,14 @@ module static_module
   subroutine solve_static_problem_petsc(this)
     use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM, NGLLSQUARE
     use specfem_par, only: NSPEC_AB,ibool,NGLOB_AB,myrank
-    use specfem_par_elastic, only : ispec_is_elastic,displ
+    use specfem_par_elastic, only: ispec_is_elastic,displ
 
     use specfem_par, only: fixed_bdry_ijk, fixed_bdry_ispec,num_fixed_bdry_faces
     use specfem_par, only: num_roller_bdry_faces,roller_bdry_ijk, &
                             roller_bdry_ispec, roller_bdry_normal
 
     use petsc_interfaces, only: fill_mat_petsc
-    use petsc_interfaces,only: solve_petsc,extract_petsc
+    use petsc_interfaces, only: solve_petsc,extract_petsc
 
     implicit none
 
@@ -188,7 +188,7 @@ module static_module
 
     ! allocate space
     allocate(coo_v(NDIM,NGLL3,NDIM,NGLL3,NSPEC_AB), &
-            displ_dp(NDIM,NGLOB_AB), kdotu(NDIM,NGLOB_AB),&
+            displ_dp(NDIM,NGLOB_AB), kdotu(NDIM,NGLOB_AB), &
             fixed_bdry_faces(6,NSPEC_AB), &
             roller_bdry_faces(6,NSPEC_AB))
 
@@ -197,8 +197,8 @@ module static_module
     roller_bdry_faces(:,:) = 0
     do i = 1, num_fixed_bdry_faces
       ispec = fixed_bdry_ispec(i)
-      do j=1,6
-        if(fixed_bdry_faces(j, ispec) == 0) then
+      do j = 1,6
+        if (fixed_bdry_faces(j, ispec) == 0) then
           fixed_bdry_faces(j,ispec) = i ! mark the element with fixed boundary condition
           exit
         endif
@@ -206,15 +206,15 @@ module static_module
     enddo
     do i = 1, num_roller_bdry_faces
       ispec = roller_bdry_ispec(i)
-      do j=1,6
-        if(roller_bdry_faces(j, ispec) == 0) then
+      do j = 1,6
+        if (roller_bdry_faces(j, ispec) == 0) then
           roller_bdry_faces(j,ispec) = i ! mark the element with roller boundary condition
           exit
         endif
       enddo
     enddo
 
-    if(myrank == 0) then
+    if (myrank == 0) then
       write(*,*)
       write(*,*) '--------------------------------------------------'
       write(*,*) 'element-wise computation of stiffness matrix K ...'
@@ -222,7 +222,7 @@ module static_module
     endif
 
     do ispec = 1, NSPEC_AB
-      if(.not. ispec_is_elastic(ispec)) cycle
+      if (.not. ispec_is_elastic(ispec)) cycle
       ibool0_loc(:,:,:) = ibool(:,:,:,ispec) - 1 ! convert to 0-based indexing for C
 
       ! point to local stiffness matrix for this element
@@ -231,7 +231,7 @@ module static_module
       ! compute kloc
       kloc(:,:,:,:) = 0.0_dp
       ux(:,:,:) = 0.0_CUSTOM_REAL; uy(:,:,:) = 0.0_CUSTOM_REAL; uz(:,:,:) = 0.0_CUSTOM_REAL
-      do r=1,NGLLZ; do q=1,NGLLY; do p=1,NGLLX
+      do r = 1,NGLLZ; do q = 1,NGLLY; do p = 1,NGLLX
         node_in = (r-1)*NGLLY*NGLLX + (q-1)*NGLLX + p
 
         ! loop over each direction
@@ -247,11 +247,11 @@ module static_module
 
           ! compute force response at all nodes, store in force_x/y/z
           call compute_elemwise_Kxu(ispec, ux, uy, uz, &
-                                    force_x, force_y, force_z,&
-                                    .false., .false.,&
+                                    force_x, force_y, force_z, &
+                                    .false., .false., &
                                     stress_loc, strain_loc)
           ! fill kloc based on force response
-          do k=1,NGLLZ; do j=1,NGLLY; do i=1,NGLLX
+          do k = 1,NGLLZ; do j = 1,NGLLY; do i = 1,NGLLX
             node_out = (k-1)*NGLLY*NGLLX + (j-1)*NGLLX + i
 
             kloc(1,node_out,dim_in,node_in) = force_x(i,j,k)
@@ -274,7 +274,7 @@ module static_module
       do ib = 1,6
       !do ib = 1,0 ! do nothing --- IGNORE ---
         iface = fixed_bdry_faces(ib,ispec)
-        if(iface == 0) cycle ! no more fixed boundary condition for this element
+        if (iface == 0) cycle ! no more fixed boundary condition for this element
         do igll2 = 1, NGLLSQUARE
           i = fixed_bdry_ijk(1,igll2,iface)
           j = fixed_bdry_ijk(2,igll2,iface)
@@ -295,7 +295,7 @@ module static_module
       ! ROLLER BOUNDARY CONDITION
       do ib = 1,6
         iface = roller_bdry_faces(ib,ispec)
-        if(iface == 0) cycle ! no more roller boundary condition for this element
+        if (iface == 0) cycle ! no more roller boundary condition for this element
         do igll2 = 1, NGLLSQUARE
           i = roller_bdry_ijk(1,igll2,iface)
           j = roller_bdry_ijk(2,igll2,iface)
@@ -335,7 +335,7 @@ module static_module
       enddo
     enddo
 
-    if(myrank == 0) then
+    if (myrank == 0) then
       write(*,*)
       write(*,*) '----------------------------------------'
       write(*,*) 'global assembly ...'
@@ -347,7 +347,7 @@ module static_module
 
     call synchronize_all();
 
-    if(myrank == 0) then
+    if (myrank == 0) then
       write(*,*)
       write(*,*) '----------------------------------------'
       write(*,*) 'run linear solver ...'

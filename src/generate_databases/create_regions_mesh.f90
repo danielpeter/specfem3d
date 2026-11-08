@@ -165,6 +165,20 @@
   endif
 
 
+  call synchronize_all()
+  if (myrank == 0) then
+    write(IMAIN,*)
+    write(IMAIN,*) '  ...setting up physical boundaries'
+    call flush_IMAIN()
+  endif
+  if (nspec2D_fixed > 0 .or. nspec2D_roller > 0) then
+    call get_physical_boundary(nspec,ibool, &
+                              nodes_coords_ext_mesh,nnodes_ext_mesh, &
+                              ielm_fixed,ielm_roller, &
+                              nodes_ielm_fixed,nodes_ielm_roller, &
+                              nspec2D_fixed,nspec2D_roller)
+  endif
+
   ! sets up MPI interfaces between partitions
   call synchronize_all()
   if (myrank == 0) then
