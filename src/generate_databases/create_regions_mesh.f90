@@ -57,6 +57,11 @@
 
   use create_regions_mesh_ext_par
 
+  use generate_databases_par, only: &
+      ielm_fixed,ielm_roller, &
+      nspec2D_fixed,nspec2D_roller, &
+      nodes_ielm_fixed,nodes_ielm_roller
+
   use fault_generate_databases, only: fault_read_input,fault_setup, &
                           fault_save_arrays,fault_save_arrays_test, &
                           nnodes_coords_open,nodes_coords_open,ANY_FAULT_IN_THIS_PROC, &
@@ -92,6 +97,9 @@
   call crm_ext_allocate_arrays(nspec2D_xmin,nspec2D_xmax,nspec2D_ymin,nspec2D_ymax, &
                                nspec2D_bottom,nspec2D_top, &
                                nodes_coords_ext_mesh,nnodes_ext_mesh,elmnts_ext_mesh,nelmnts_ext_mesh)
+
+  ! allocate memory for physical boundaries
+  call crm_phy_allocate_arrays()
 
   ! if faults exist this reads nodes_coords_open
   call fault_read_input(prname)
@@ -1937,3 +1945,37 @@ contains
 
   end subroutine crm_setup_mesh_surface
 
+!
+!-------------------------------------------------------------------------------------------------
+!
+
+  subroutine crm_phy_allocate_arrays()
+
+  use constants, only: NGLLSQUARE
+  use generate_databases_par, only: nspec2D_fixed, nspec2D_roller, &
+      fixed_bdry_ijk, fixed_bdry_ispec, num_fixed_bdry_faces, &
+      roller_bdry_ijk, roller_bdry_normal, roller_bdry_ispec, &
+      num_roller_bdry_faces
+
+  implicit none
+  integer :: nfaces, ier
+
+  nfaces = nspec2D_fixed
+  if (nfaces > 0) then
+    allocate(fixed_bdry_ijk(3,NGLLSQUARE,nfaces), fixed_bdry_ispec(nfaces), stat=ier)
+  else
+    allocate(fixed_bdry_ijk(1,1,1), fixed_bdry_ispec(1), stat=ier)
+  endif
+  if (ier /= 0) stop 'error allocating fixed boundary arrays'
+  num_fixed_bdry_faces = nfaces
+
+  nfaces = nspec2D_roller
+  if (nfaces > 0) then
+    allocate(roller_bdry_ijk(3,NGLLSQUARE,nfaces), roller_bdry_normal(3,NGLLSQUARE,nfaces), roller_bdry_ispec(nfaces), stat=ier)
+  else
+    allocate(roller_bdry_ijk(1,1,1), roller_bdry_normal(1,1,1), roller_bdry_ispec(1), stat=ier)
+  endif
+  if (ier /= 0) stop 'error allocating roller boundary arrays'
+  num_roller_bdry_faces = nfaces
+
+  end subroutine crm_phy_allocate_arrays

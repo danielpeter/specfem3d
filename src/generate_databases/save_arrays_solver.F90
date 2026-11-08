@@ -441,6 +441,10 @@
 
   use create_regions_mesh_ext_par
 
+  ! fixed/roller boundaries
+  use generate_databases_par, only: num_fixed_bdry_faces,fixed_bdry_ispec,fixed_bdry_ijk
+  use generate_databases_par, only: num_roller_bdry_faces,roller_bdry_ispec,roller_bdry_ijk,roller_bdry_normal
+
   implicit none
 
   ! local parameters
@@ -914,6 +918,21 @@
   !call write_VTK_data_elem_i(nspec,nglob_unique,xstore_unique,ystore_unique,zstore_unique,ibool, &
   !                           v_tmp_i,filename)
   !deallocate(v_tmp_i)
+
+  ! fixed surface
+  write(IOUT) num_fixed_bdry_faces
+  if (num_fixed_bdry_faces > 0) then
+    write(IOUT) fixed_bdry_ispec
+    write(IOUT) fixed_bdry_ijk
+  endif
+
+  ! roller surface
+  write(IOUT) num_roller_bdry_faces
+  if (num_roller_bdry_faces > 0) then
+    write(IOUT) roller_bdry_ispec
+    write(IOUT) roller_bdry_ijk
+    write(IOUT) roller_bdry_normal
+  endif
 
   end subroutine save_arrays_solver_files
 
