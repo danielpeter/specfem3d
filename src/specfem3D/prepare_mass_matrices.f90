@@ -375,7 +375,7 @@
 
 ! adds the linearized free-surface gravity contribution to the acoustic mass matrix
 
-  use constants, only: CUSTOM_REAL,NGLLSQUARE
+  use constants, only: CUSTOM_REAL,NGLLSQUARE,TINYVAL
   use specfem_par, only: ibool,rhostore,minus_g, &
                          free_surface_ijk,free_surface_ispec,free_surface_jacobian2Dw, &
                          num_free_surface_faces,PML_INSTEAD_OF_FREE_SURFACE, &
@@ -383,11 +383,20 @@
                          myrank
   use specfem_par_acoustic, only: ispec_is_acoustic,rmass_acoustic
 
+  ! PML
+  use constants, only: CPML_X_ONLY,CPML_XY_ONLY,CPML_XZ_ONLY,CPML_XYZ, &
+                       CPML_Y_ONLY,CPML_YZ_ONLY,CPML_Z_ONLY
+  use pml_par, only: is_CPML,spec_to_CPML,CPML_regions, &
+                     K_store_x,K_store_y,K_store_z, &
+                     PML_acoustic_M_gravity
+  use specfem_par, only: PML_CONDITIONS
+
   implicit none
 
   ! local parameters
   double precision :: gravityl,rhol,weight
-  integer :: iface,igll,i,j,k,ispec,iglob
+  double precision :: M_g
+  integer :: iface,igll,i,j,k,ispec,iglob,ispec_cpml
 
   ! checks if free surface became an absorbing boundary
   if ((STACEY_INSTEAD_OF_FREE_SURFACE .or. PML_INSTEAD_OF_FREE_SURFACE) .and. .not. BOTTOM_FREE_SURFACE) return
@@ -420,9 +429,44 @@
         !       in a weak form, M_freesurface term is: wgll(i) * wgll(j) * jacobian / (rho g)
         !
         ! for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
-        weight = dble(free_surface_jacobian2Dw(igll,iface)) / (rhol * gravityl)
+        weight = dble(free_surface_jacobian2Dw(igll,iface))
 
-        rmass_acoustic(iglob) = rmass_acoustic(iglob) + real(weight,kind=CUSTOM_REAL)
+        ! M_g term: weight_gll * jacobian2D / (rho g)
+        if (gravityl < TINYVAL) then
+          ! zero gravity
+          M_g = 0.d0
+        else
+          M_g = weight / (rhol * gravityl)
+        endif
+
+        ! PML acoustic nodes on the free surface also need the gravity term for stabilization
+        if (PML_CONDITIONS) then
+          if (is_CPML(ispec)) then
+            ispec_cpml = spec_to_CPML(ispec)
+
+            ! stores "pure" M_g contribution for PML stabilization
+            PML_acoustic_M_gravity(i,j,k,ispec_cpml) = PML_acoustic_M_gravity(i,j,k,ispec_cpml) + &
+                                                       real(M_g, kind=CUSTOM_REAL)
+
+            ! adding PML scaling factor for mass matrix assembly
+            if (CPML_regions(ispec_cpml) == CPML_X_ONLY .or. CPML_regions(ispec_cpml) == CPML_XY_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_XZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_x(i,j,k,ispec_cpml))
+            endif
+            if (CPML_regions(ispec_cpml) == CPML_Y_ONLY .or. CPML_regions(ispec_cpml) == CPML_XY_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_YZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_y(i,j,k,ispec_cpml))
+            endif
+            if (CPML_regions(ispec_cpml) == CPML_Z_ONLY .or. CPML_regions(ispec_cpml) == CPML_YZ_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_XZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_z(i,j,k,ispec_cpml))
+            endif
+
+          endif
+        endif
+
+        ! add M_g term to mass matrix
+        rmass_acoustic(iglob) = rmass_acoustic(iglob) + real(M_g, kind=CUSTOM_REAL)
       enddo
     endif
   enddo
