@@ -1,3 +1,32 @@
+/*
+!=====================================================================
+!
+!                          S p e c f e m 3 D
+!                          -----------------
+!
+!     Main historical authors: Dimitri Komatitsch and Jeroen Tromp
+!                              CNRS, France
+!                       and Princeton University, USA
+!                 (there are currently many more authors!)
+!                           (c) October 2017
+!
+! This program is free software; you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation; either version 3 of the License, or
+! (at your option) any later version.
+!
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License along
+! with this program; if not, write to the Free Software Foundation, Inc.,
+! 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+!
+!=====================================================================
+*/
+
 #include <petscksp.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -6,6 +35,8 @@
 #include <assert.h>
 
 #include "config.h"
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @file petsc_routines_coo.c
@@ -66,9 +97,13 @@ get_hash_score(uint64_t hash_val, uint64_t rank)
     return score;
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 static double hypot3(double x, double y, double z) {
     return sqrt(x*x + y*y + z*z);
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 static void
 get_xyz_minmax(
@@ -137,6 +172,8 @@ get_xyz_minmax(
     MPI_Allreduce(&dmin, min_dist, 1, MPI_DOUBLE, MPI_MIN, MPI_COMM_WORLD);
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 static uint64_t
 get_coordinate_hash(double x, double y, double z,
                     const double *minmax_xyz, double min_dist)
@@ -182,6 +219,8 @@ get_coordinate_hash(double x, double y, double z,
          | ((uint64_t)yb <<      BITS_PER_AXIS)
          |  (uint64_t)zb;
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief Build the per-node local-to-global mapping.
@@ -379,6 +418,8 @@ setup_petsc_impl_coo(PetscFemCtx *ctx, const int *ibool)
     }
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief Fortran entry point: build ownership info and create PETSc objects.
  */
@@ -454,6 +495,8 @@ void FC_FUNC_(setup_petsc, SETUP_PETSC)(long *h,
     setup_petsc_impl_coo(ctx, ibool);
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief Push the caller's full COO values buffer into the global stiffness
  *        matrix.
@@ -473,6 +516,8 @@ void FC_FUNC_(fill_mat_petsc, FILL_MAT_PETSC)(long *h,
     PetscFemCtx *ctx = CTX(h);
     PetscCallVoid(MatSetValuesCOO(ctx->K_mat, coo_v, ADD_VALUES));
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief Accumulate element-wise RHS contributions into the global RHS vector. The caller's f_elem
@@ -495,6 +540,8 @@ void FC_FUNC_(fill_vec_petsc, FILL_VEC_PETSC)(long *h,
     PetscCallVoid(VecAssemblyEnd  (ctx->rhs_vec));
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief Solve K u = f via PETSc KSP.
  */
@@ -507,6 +554,8 @@ void FC_FUNC_(solve_petsc, SOLVE_PETSC)(long *h)
     PetscCallVoid(KSPSetFromOptions(ctx->ksp_solver));
     PetscCallVoid(KSPSolve(ctx->ksp_solver, ctx->rhs_vec, ctx->sol_vec));
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief Copy the global solution into the Fortran @p displ array, populating
@@ -527,6 +576,8 @@ void FC_FUNC_(extract_petsc, EXTRACT_PETSC)(long *h, double *displ)
     }
     PetscCallVoid(VecRestoreArrayRead(ctx->local_sol_vec, &array));
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief Destroy PETSc objects, free COO buffers, null out the handle.

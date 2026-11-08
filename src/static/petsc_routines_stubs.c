@@ -1,3 +1,33 @@
+/*
+!=====================================================================
+!
+!                          S p e c f e m 3 D
+!                          -----------------
+!
+!     Main historical authors: Dimitri Komatitsch and Jeroen Tromp
+!                              CNRS, France
+!                       and Princeton University, USA
+!                 (there are currently many more authors!)
+!                           (c) October 2017
+!
+! This program is free software; you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation; either version 3 of the License, or
+! (at your option) any later version.
+!
+! This program is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License along
+! with this program; if not, write to the Free Software Foundation, Inc.,
+! 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+!
+!=====================================================================
+*/
+
+
 /**
  * @file petsc_routines_stubs.c
  * @brief No-op stubs for all PETSc interface routines.
@@ -14,6 +44,8 @@
 
 /* Suppress unused-parameter warnings for all stub arguments. */
 #define UNUSED(x) (void)(x)
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief No-op stub: does not create any matrix, vectors, or ownership metadata.
@@ -41,6 +73,8 @@ void FC_FUNC_(setup_petsc,SETUP_PETSC)(long *h,
     UNUSED(ibool); UNUSED(owner_rank);
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief No-op stub: does not assemble any element stiffness contributions.
  */
@@ -49,6 +83,8 @@ void FC_FUNC_(fill_mat_petsc,FILL_MAT_PETSC)(long *h,
 {
     UNUSED(h); UNUSED(coo_v);
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief No-op stub: does not assemble any element force contributions.
@@ -59,6 +95,8 @@ void FC_FUNC_(fill_vec_petsc,FILL_VEC_PETSC)(long *h,
     UNUSED(h); UNUSED(f_elem);
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief No-op stub: does not solve any system.
  */
@@ -67,6 +105,8 @@ void FC_FUNC_(solve_petsc,SOLVE_PETSC)(long *h)
     UNUSED(h);
 }
 
+/* ----------------------------------------------------------------------------------------------- */
+
 /**
  * @brief No-op stub: does not extract any data.
  */
@@ -74,6 +114,8 @@ void FC_FUNC_(extract_petsc,EXTRACT_PETSC)(long *h, double *displ)
 {
     UNUSED(h); UNUSED(displ);
 }
+
+/* ----------------------------------------------------------------------------------------------- */
 
 /**
  * @brief No-op stub: sets handle to 0.

@@ -945,10 +945,9 @@
   use create_regions_mesh_ext_par
 
   ! common normals
-  use constants, only: NGLLSQUARE
   use generate_databases_par, only: NGNOD2D, &
-      fixed_bdry_ijk, fixed_bdry_ispec, num_fixed_bdry_faces, &
-      roller_bdry_ijk, roller_bdry_normal, roller_bdry_ispec, num_roller_bdry_faces
+      fixed_bdry_ijk, fixed_bdry_ispec,  &
+      roller_bdry_ijk, roller_bdry_normal, roller_bdry_ispec
 
   implicit none
   ! number of spectral elements in each block

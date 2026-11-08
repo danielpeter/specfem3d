@@ -29,16 +29,18 @@
 S := ${S_TOP}/src/static
 $(static3D_OBJECTS): S = ${S_TOP}/src/static
 
+#######################################
+
 ifneq ($(filter 1 yes YES true TRUE on ON,$(WITH_PETSC)),)
-static3D_PETSC_OBJECT = $O/petsc_routines.static_c.o
-static3D_PETSC_INCLUDE = $(PETSC_CPPFLAGS)
-static3D_EXTRA_LIBS = $(PETSCLIBS)
-static3D_CPPFLAGS = $(FC_DEFINE)WITH_PETSC $(PETSC_CPPFLAGS)
+  static3D_PETSC_OBJECT = $O/petsc_routines.static_c.o
+  static3D_PETSC_INCLUDE = $(PETSC_CPPFLAGS)
+  static3D_EXTRA_LIBS = $(PETSCLIBS)
+  static3D_CPPFLAGS = $(FC_DEFINE)WITH_PETSC $(PETSC_CPPFLAGS)
 else
-static3D_PETSC_OBJECT = $O/petsc_routines_stubs.static_c.o
-static3D_PETSC_INCLUDE =
-static3D_EXTRA_LIBS =
-static3D_CPPFLAGS =
+  static3D_PETSC_OBJECT = $O/petsc_routines_stubs.static_c.o
+  static3D_PETSC_INCLUDE =
+  static3D_EXTRA_LIBS =
+  static3D_CPPFLAGS =
 endif
 
 # static_gpu.cu: only built (against src/gpu's CUDA/HIP headers) when GPU support is on,
