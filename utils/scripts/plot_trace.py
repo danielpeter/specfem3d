@@ -157,7 +157,7 @@ def plot_trace(files=[]):
             print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
         elif filter_type == 'lowpass':
             print(f"using filter '{filter_type}' | highcut-off {highcut} (Hz)")
-        elif filter_type == 'hipass':
+        elif filter_type == 'highpass':
             print(f"using filter '{filter_type}' | lowcut-off {lowcut} (Hz)")
         else:
             print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
