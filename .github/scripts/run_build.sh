@@ -16,7 +16,8 @@ echo
 echo "**********************************************************"
 echo
 echo "configuration test: TESTFLAGS=${TESTFLAGS} TESTNGLL=${TESTNGLL} TESTCOV=${TESTCOV}"
-echo "                    CUDA=${CUDA} HIP=${HIP} ADIOS2=${ADIOS2} HDF5=${HDF5}"
+echo "                    CUDA=${CUDA} HIP=${HIP}"
+echo "                    ADIOS2=${ADIOS2} HDF5=${HDF5}"
 echo
 echo "**********************************************************"
 echo
@@ -57,7 +58,7 @@ if [ "${CUDA}" == "true" ]; then
   echo
   echo "enabling CUDA"
   echo
-  cuda=(--with-cuda=cuda13 CUDA_LIB="${CUDA_HOME}/lib64" CUDA_INC="${CUDA_HOME}/include" \
+  cuda=(--with-cuda=cuda13 CUDA_INC="${CUDA_HOME}/include" CUDA_LIB="${CUDA_HOME}/lib64" \
         CUDA_FLAGS="-Xcompiler -Wall,-Wno-unused-function,-Wno-unused-const-variable,-Wfatal-errors -g -G")
 else
   cuda=()
@@ -68,8 +69,8 @@ if [ "${HIP}" == "true" ]; then
   echo
   echo "enabling HIP"
   echo
-  hip=(--with-hip HIPCC=g++ HIP_PLATFORM=cpu HIP_INC=./external_libs/ROCm-HIP-CPU/include HIP_LIBS="-ltbb -lpthread -lstdc++" \
-       HIP_FLAGS="-O2 -g -std=c++17")
+  hip=(--with-hip HIPCC=g++ HIP_PLATFORM=cpu HIP_INC=./external_libs/ROCm-HIP-CPU/include HIP_LIBS="-ltbb -lpthread -lstdc++ ${MPI_LINK_FLAGS}" \
+       HIP_FLAGS="-O2 -g -std=c++17" MPI_INC="${MPI_INCLUDE}")
 else
   hip=()
 fi
