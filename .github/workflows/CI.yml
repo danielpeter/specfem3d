@@ -434,7 +434,7 @@ jobs:
 
   linuxCheck-CUDA:
     name: Test on linux w/ CUDA
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     needs: changesCheck
 
     steps:
