@@ -37,7 +37,8 @@ contains
   implicit none
 
   ! allocate arrays
-  allocate(inv_mult_(nglob))
+  call allocate_inv_multiplicity(nglob)
+
   allocate(ssol%force_ext(NDIM,nglob))
   allocate(ssol%stress(NGLLX,NGLLY,NGLLZ,nspec,6))
   allocate(ssol%strain(NGLLX,NGLLY,NGLLZ,nspec,6))
@@ -526,7 +527,8 @@ contains
   implicit none
 
   ! deallocate arrays
-  if (allocated(inv_mult_)) deallocate(inv_mult_)
+  if (allocated(inv_mult_)) call deallocate_inv_multiplicity()
+
   if (allocated(ssol%force_ext)) deallocate(ssol%force_ext)
   if (allocated(ssol%stress)) deallocate(ssol%stress)
   if (allocated(ssol%strain)) deallocate(ssol%strain)

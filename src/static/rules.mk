@@ -27,20 +27,20 @@
 
 ## compilation directories
 S := ${S_TOP}/src/static
-$(static3D_OBJECTS): S = ${S_TOP}/src/static
+$(static_OBJECTS): S = ${S_TOP}/src/static
 
 #######################################
 
 ifneq ($(filter 1 yes YES true TRUE on ON,$(WITH_PETSC)),)
-  static3D_PETSC_OBJECT = $O/petsc_routines.static_c.o
-  static3D_PETSC_INCLUDE = $(PETSC_CPPFLAGS)
-  static3D_EXTRA_LIBS = $(PETSCLIBS)
-  static3D_CPPFLAGS = $(FC_DEFINE)WITH_PETSC $(PETSC_CPPFLAGS)
+  static_PETSC_OBJECT = $O/petsc_routines.static_c.o
+  static_PETSC_INCLUDE = $(PETSC_CPPFLAGS)
+  static_EXTRA_LIBS = $(PETSCLIBS)
+  static_CPPFLAGS = $(FC_DEFINE)WITH_PETSC $(PETSC_CPPFLAGS)
 else
-  static3D_PETSC_OBJECT = $O/petsc_routines_stubs.static_c.o
-  static3D_PETSC_INCLUDE =
-  static3D_EXTRA_LIBS =
-  static3D_CPPFLAGS =
+  static_PETSC_OBJECT = $O/petsc_routines_stubs.static_c.o
+  static_PETSC_INCLUDE =
+  static_EXTRA_LIBS =
+  static_CPPFLAGS =
 endif
 
 # static_gpu.cu: only built (against src/gpu's CUDA/HIP headers) when GPU support is on,
@@ -51,13 +51,13 @@ ifeq ($(HAS_GPU),yes)
     # NVCC_FLAGS uses -dc (relocatable device code), so the raw compiled object still needs
     # its own "nvcc -dlink" pass before the host linker can use it -- mirrors how
     # cuda_specfem3D_DEVICE_OBJ is built from gpu_specfem3D_OBJECTS in src/gpu/rules.mk
-    static3D_GPU_OBJECT = $O/static_gpu.static_cuda.o $O/static_gpu_dlink.static_cuda.o
+    static_GPU_OBJECT = $O/static_gpu.static_cuda.o $O/static_gpu_dlink.static_cuda.o
   endif
   ifeq ($(HIP),yes)
-    static3D_GPU_OBJECT = $O/static_gpu.static_hip.o
+    static_GPU_OBJECT = $O/static_gpu.static_hip.o
   endif
 else
-static3D_GPU_OBJECT =
+static_GPU_OBJECT =
 endif
 
 #######################################
@@ -66,24 +66,24 @@ endif
 #### targets
 ####
 
-static3D_TARGETS = \
+static_TARGETS = \
 	$E/xstatic3D \
 	$(EMPTY_MACRO)
 
-static3D_OBJECTS = \
+static_OBJECTS = \
 	$O/petsc_interfaces.static_module.o \
 	$O/static_module.static_module.o \
 	$O/static_init.static_module.o \
 	$O/static_impl.static_module.o \
 	$O/xstatic3D.static.o \
-	$(static3D_PETSC_OBJECT) \
-	$(static3D_GPU_OBJECT) \
+	$(static_PETSC_OBJECT) \
+	$(static_GPU_OBJECT) \
 	$(EMPTY_MACRO)
 
 # specfem3D objects without the main program entry point
-static3D_SPECFEM_OBJECTS = $(filter-out $O/specfem3D.spec.o, $(specfem3D_OBJECTS))
+static_SPECFEM_OBJECTS = $(filter-out $O/specfem3D.spec.o, $(specfem3D_OBJECTS))
 
-static3D_MODULES = \
+static_MODULES = \
 	$(FC_MODDIR)/petsc_interfaces.$(FC_MODEXT) \
 	$(FC_MODDIR)/static_module.$(FC_MODEXT) \
 	$(EMPTY_MACRO)
@@ -94,10 +94,10 @@ static3D_MODULES = \
 #### rules for executables
 ####
 
-static3D_LIBS = $(MPILIBS) $(VTKLIBS) $(static3D_EXTRA_LIBS)
+static_LIBS = $(MPILIBS) $(VTKLIBS) $(static_EXTRA_LIBS)
 
 ifeq ($(HAS_GPU),yes)
-static3D_LIBS += $(GPU_LINK)
+static_LIBS += $(GPU_LINK)
 INFO_STATIC3D = "building xstatic3D $(BUILD_VERSION_TXT)"
 else
 INFO_STATIC3D = "building xstatic3D"
@@ -106,11 +106,11 @@ endif
 static3D: xstatic3D
 xstatic3D: $E/xstatic3D
 
-$E/xstatic3D: $(static3D_OBJECTS) $(static3D_SPECFEM_OBJECTS) $(specfem3D_SHARED_OBJECTS)
+$E/xstatic3D: $(static_OBJECTS) $(static_SPECFEM_OBJECTS) $(specfem3D_SHARED_OBJECTS)
 	@echo ""
 	@echo $(INFO_STATIC3D)
 	@echo ""
-	${FCLINK} -o $@ $(static3D_OBJECTS) $(static3D_SPECFEM_OBJECTS) $(specfem3D_SHARED_OBJECTS) $(static3D_LIBS) $(SPECFEM_LINK_FLAGS)
+	${FCLINK} -o $@ $(static_OBJECTS) $(static_SPECFEM_OBJECTS) $(specfem3D_SHARED_OBJECTS) $(static_LIBS) $(SPECFEM_LINK_FLAGS)
 	@echo ""
 
 #######################################
@@ -127,21 +127,21 @@ $O/static_init.static_module.o: $O/static_module.static_module.o
 $O/static_impl.static_module.o: $O/static_module.static_module.o
 
 $O/petsc_interfaces.static_module.o: $S/petsc_interfaces.f90
-	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static3D_CPPFLAGS) -c -o $@ $<
+	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static_CPPFLAGS) -c -o $@ $<
 
 ## module file: depends on specfem3D_par and pml_par modules
 $O/%.static_module.o: $S/%.f90 $O/specfem3D_par.spec_module.o $O/pml_par.spec_module.o
-	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static3D_CPPFLAGS) -c -o $@ $<
+	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static_CPPFLAGS) -c -o $@ $<
 
 ## main program: depends on static_module and specfem3D_par module
 $O/%.static.o: $S/%.f90 $O/static_module.static_module.o $O/specfem3D_par.spec_module.o
-	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static3D_CPPFLAGS) -c -o $@ $<
+	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static_CPPFLAGS) -c -o $@ $<
 
 $O/%.static.o: $S/%.F90 $O/static_module.static_module.o $O/specfem3D_par.spec_module.o
-	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static3D_CPPFLAGS) -c -o $@ $<
+	${FCCOMPILE_CHECK} ${FCFLAGS_f90} $(static_CPPFLAGS) -c -o $@ $<
 
 $O/petsc_routines.static_c.o: $S/petsc_routines.c ${SETUP}/config.h
-	${CC} -c $(CPPFLAGS) $(static3D_PETSC_INCLUDE) $(CFLAGS) $(MPI_INCLUDES) -o $@ $<
+	${CC} -c $(CPPFLAGS) $(static_PETSC_INCLUDE) $(CFLAGS) $(MPI_INCLUDES) -o $@ $<
 
 $O/petsc_routines_stubs.static_c.o: $S/petsc_routines_stubs.c ${SETUP}/config.h
 	${CC} -c $(CPPFLAGS) $(CFLAGS) $(MPI_INCLUDES) -o $@ $<

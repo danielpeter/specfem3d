@@ -406,4 +406,30 @@ contains
 
   end subroutine solve_static_problem_petsc
 
+!---------------------------------------------------------------------------------------
+
+! allocate/deallocate inv_mult_ array
+! (mostly to avoid compiler warnings, since inv_mult_ is only used in submodules)
+
+  subroutine allocate_inv_multiplicity(nglob)
+
+  implicit none
+  integer, intent(in) :: nglob
+  ! local parameters
+  integer :: ier
+
+  allocate(inv_mult_(nglob),stat=ier)
+  if (ier /= 0) stop 'Error allocating inv_mult_ array'
+
+  end subroutine allocate_inv_multiplicity
+
+!---------------------------------------------------------------------------------------
+
+  subroutine deallocate_inv_multiplicity()
+  implicit none
+
+  deallocate(inv_mult_)
+
+  end subroutine deallocate_inv_multiplicity
+
 end module static_module
