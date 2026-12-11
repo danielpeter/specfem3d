@@ -1014,6 +1014,8 @@ contains
     gammaxstore,gammaystore,gammazstore,jacobianstore, &
     irregular_element_number,xix_regular,jacobian_regular
 
+  use fault_generate_databases, only: ANY_FAULT
+
   implicit none
 
   ! data from the external mesh
@@ -1047,6 +1049,7 @@ contains
   xix_regular = 0.0_CUSTOM_REAL
   jacobian_regular = 0.0_CUSTOM_REAL
 
+  ! stats
   jacobian_min = +HUGEVAL
   jacobian_max = -HUGEVAL
 
@@ -1160,12 +1163,16 @@ contains
   endif
 
   ! stats info
-  call min_all_cr(jacobian_min,jacobian_min_glob)
-  call max_all_cr(jacobian_max,jacobian_max_glob)
-  if (myrank == 0) then
-    write(IMAIN,'(a,es12.4,a,es12.4)') '      mesh jacobian: min/max = ',jacobian_min_glob,' / ',jacobian_max_glob
-    write(IMAIN,*)
-    call flush_IMAIN()
+  if (.not. ANY_FAULT) then
+    ! note: in case of faults, this routine can get called by only a few processes, but not all.
+    !       thus, we cannot use global reduction calls - these would stall the program.
+    call min_all_cr(jacobian_min,jacobian_min_glob)
+    call max_all_cr(jacobian_max,jacobian_max_glob)
+    if (myrank == 0) then
+      write(IMAIN,'(a,es12.4,a,es12.4)') '      mesh jacobian: min/max = ',jacobian_min_glob,' / ',jacobian_max_glob
+      write(IMAIN,*)
+      call flush_IMAIN()
+    endif
   endif
 
   end subroutine crm_ext_setup_jacobian
