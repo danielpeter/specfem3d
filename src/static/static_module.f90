@@ -29,14 +29,13 @@
 module static_module
 
   use iso_fortran_env, only: dp => real64
-  use constants, only: NDIM
+  use constants, only: NDIM,CUSTOM_REAL
 
   implicit none
   private
 
-  public:: initialize_static_module, finalize_static_module,solve_static_problem
-
-  integer,parameter :: CUSTOM_REAL = 4
+  public :: initialize_static_module, finalize_static_module, solve_static_problem
+  public :: allocate_inv_multiplicity, deallocate_inv_multiplicity
 
   real(kind=CUSTOM_REAL), dimension(:), allocatable :: inv_mult_ ! shape(NGLOB_AB)
 
@@ -65,7 +64,6 @@ module static_module
       procedure :: free_petsc => destroy_petsc_backend
       procedure :: execute => solve_static_problem_petsc
   end type static_solver_class
-
 
   interface
     module subroutine initialize_static_module()
