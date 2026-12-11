@@ -946,7 +946,7 @@
 
   ! common normals
   use generate_databases_par, only: NGNOD2D, &
-      fixed_bdry_ijk, fixed_bdry_ispec,  &
+      fixed_bdry_ijk, fixed_bdry_ispec, &
       roller_bdry_ijk, roller_bdry_normal, roller_bdry_ispec
 
   implicit none

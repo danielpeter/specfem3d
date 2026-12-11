@@ -53,7 +53,7 @@
 
   ! get MPI starting time
   tstart = wtime()
-  
+
   ! determine number of digits for total time steps for file name formatting.
   ! we use minimum 6 digits and actual number for more than 6 digits.
   write(tstr,'(i0)')NSTEP
