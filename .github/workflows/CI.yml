@@ -426,10 +426,12 @@ jobs:
       shell: bash
 
     - name: configure
-      run: ./configure
+      run: |
+        ./configure --with-mpi MPI_INC="${MPI_INCLUDE}"
 
     - name: make
-      run: make -j4 all
+      run: |
+        make -j4 all
 
 
   linuxCheck-CUDA:
@@ -498,10 +500,12 @@ jobs:
       shell: bash
 
     - name: configure
-      run: ./configure
+      run: |
+        ./configure --with-mpi MPI_INC="${MPI_INCLUDE}"
 
     - name: make tests
-      run: make tests
+      run: |
+        make tests
 
 
   linuxTest_1:
