@@ -30,7 +30,7 @@ submodule (static_module) static_init
 
 contains
 
-  subroutine initialize_static_module()
+  module subroutine initialize_static_module()
 
   use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ
   use specfem_par, only: nglob => NGLOB_AB, nspec => NSPEC_AB
@@ -297,7 +297,8 @@ contains
           ! omega x (omega x r)
           call cross_product(omega(1), omega(2), omega(3), xp, yp, zp, tempx, tempy, tempz)
 
-          ! note centrifugal force is - omega x (omega x r), and Coriolis force is - 2 omega x v, but we only consider centrifugal force here since it's a static problem
+          ! note centrifugal force is - omega x (omega x r), and Coriolis force is - 2 omega x v,
+          ! but we only consider centrifugal force here since it's a static problem
           elem_force(1,i,j,k,ispec) = elem_force(1,i,j,k,ispec) - real(tempx * temp, kind=CUSTOM_REAL)
           elem_force(2,i,j,k,ispec) = elem_force(2,i,j,k,ispec) - real(tempy * temp, kind=CUSTOM_REAL)
           elem_force(3,i,j,k,ispec) = elem_force(3,i,j,k,ispec) - real(tempz * temp, kind=CUSTOM_REAL)
@@ -338,7 +339,8 @@ contains
     enddo
   enddo
 
-  ! check if PETSc assembly is enabled, if so, we need to assemble the global force vector using MPI communication, otherwise we can directly store the interpolated force in force_ext and let the Fortran solver handle the assembly
+  ! check if PETSc assembly is enabled, if so, we need to assemble the global force vector using MPI communication,
+  ! otherwise we can directly store the interpolated force in force_ext and let the Fortran solver handle the assembly
   if (ssol%USE_PETSC_AS_BACKEND) then
     if (myrank == 0) then
       print *,'-------------------------------'
@@ -461,7 +463,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine create_petsc_backend(this)
+  module subroutine create_petsc_backend(this)
 
   use constants, only: NGLLX,NGLLY,NGLLZ,NDIM
   use specfem_par, only: nglob => NGLOB_AB, nspec => NSPEC_AB, myrank, ibool
@@ -501,7 +503,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine destroy_petsc_backend(this)
+  module subroutine destroy_petsc_backend(this)
 
   use petsc_interfaces
   implicit none
@@ -522,7 +524,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine finalize_static_module()
+  module subroutine finalize_static_module()
 
   implicit none
 

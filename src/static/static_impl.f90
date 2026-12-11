@@ -31,7 +31,7 @@ implicit none
 
 contains
 
-  subroutine solve_static_problem()
+  module subroutine solve_static_problem()
 
   implicit none
 
@@ -51,7 +51,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine save_static_field_bin()
+  module subroutine save_static_field_bin()
 
   use constants, only: CUSTOM_REAL,MAX_STRING_LEN
   use specfem_par, only: NSPEC_AB,NGLLX,NGLLY,NGLLZ,ibool,myrank,LOCAL_PATH
@@ -135,7 +135,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine save_field_at_receivers()
+  module subroutine save_field_at_receivers()
 
 ! for static problem, we can save the field at receivers as well, for easier comparison with observations
 ! this is optional and can be controlled by a parameter
@@ -222,7 +222,7 @@ contains
 
 !> main subroutine for static solution, CG method is used
 
-  subroutine static_problem_impl()
+  module subroutine static_problem_impl()
 
   use constants, only: NDIM
   use specfem_par, only: NGLOB_AB,myrank,GPU_MODE,Mesh_pointer
@@ -414,7 +414,7 @@ contains
 !! force, boundary condition data, stress/strain output), see prepare_cg_solver_gpu() in
 !! static_gpu.cu. Called once, from static_problem_impl() when GPU_MODE is enabled.
 
-  subroutine create_cg_gpu_backend()
+  module subroutine create_cg_gpu_backend()
 
   use specfem_par, only: NGLOB_AB,NSPEC_AB,myrank,Mesh_pointer
   use specfem_par_elastic, only: nspec_inner_elastic,nspec_outer_elastic
@@ -441,7 +441,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine compute_forces_static(displ,is_nonlinear,kdotu,stress_tensor,strain_tensor)
+  module subroutine compute_forces_static(displ,is_nonlinear,kdotu,stress_tensor,strain_tensor)
 
 !! compute forces kdotu = K * u, and compute stress tensor
 
@@ -484,7 +484,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  pure subroutine second2firstPK_stress(sigma_xx,sigma_xy,sigma_xz, &
+  pure module subroutine second2firstPK_stress(sigma_xx,sigma_xy,sigma_xz, &
                                         sigma_yx,sigma_yy,sigma_yz, &
                                         sigma_zx,sigma_zy,sigma_zz, &
                                         duxdxl,duxdyl,duxdzl, &
@@ -527,7 +527,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine compute_forces_phase(displ,iphase,is_nonlinear,kdotu,stress_tensor,strain_tensor)
+  module subroutine compute_forces_phase(displ,iphase,is_nonlinear,kdotu,stress_tensor,strain_tensor)
 
   use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,NDIM
   use specfem_par, only: NGLOB_AB, ibool
@@ -596,7 +596,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc, &
+  module subroutine compute_elemwise_Kxu(ispec,dummyx_loc,dummyy_loc,dummyz_loc, &
                                   force_x,force_y,force_z, &
                                   is_nonlinear,compute_stress_and_strain, &
                                   stress_loc,strain_loc)
@@ -886,7 +886,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  function parallel_inner_product(vec1,vec2) result(psum)
+  module function parallel_inner_product(vec1,vec2) result(psum)
 
   use specfem_par, only: NGLOB_AB,NDIM
   implicit none
@@ -926,7 +926,7 @@ contains
 
 ! utilities for boundary conditions
 
-  pure subroutine enforce_roller_bc(vec)
+  pure module subroutine enforce_roller_bc(vec)
 
   use constants, only: NGLLSQUARE
   use specfem_par, only: NGLOB_AB, NDIM,ibool
@@ -965,7 +965,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  pure subroutine enforce_fixed_bc(vec)
+  pure module subroutine enforce_fixed_bc(vec)
 
   use constants, only: NGLLSQUARE
   use specfem_par, only: NGLOB_AB, NDIM,ibool
@@ -996,7 +996,7 @@ contains
 !-------------------------------------------------------------------------------------------------
 !
 
-  pure subroutine cross_product(x1,x2,x3,y1,y2,y3,z1,z2,z3)
+  pure module subroutine cross_product(x1,x2,x3,y1,y2,y3,z1,z2,z3)
 
   implicit none
 
