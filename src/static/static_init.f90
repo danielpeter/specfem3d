@@ -35,13 +35,15 @@ contains
   use specfem_par, only: NDIM,NGLLX,NGLLY,NGLLZ
   use specfem_par, only: nglob => NGLOB_AB, nspec => NSPEC_AB
   implicit none
+  integer :: ier
 
   ! allocate arrays
   call allocate_inv_multiplicity(nglob)
 
-  allocate(ssol%force_ext(NDIM,nglob))
-  allocate(ssol%stress(NGLLX,NGLLY,NGLLZ,nspec,6))
-  allocate(ssol%strain(NGLLX,NGLLY,NGLLZ,nspec,6))
+  allocate(ssol%force_ext(NDIM,nglob), &
+           ssol%stress(NGLLX,NGLLY,NGLLZ,nspec,6), &
+           ssol%strain(NGLLX,NGLLY,NGLLZ,nspec,6),stat=ier)
+  if (ier /= 0) stop 'Error allocating force_ext, stress, strain arrays'
 
   ! read parameters for static solver
   call read_params_static()
@@ -153,8 +155,11 @@ contains
       ymin = 0.0_dp; ymax = 1.0_dp
       zmin = 0.0_dp; zmax = 1.0_dp
 
-      allocate(tomo_x(nx), tomo_y(ny), tomo_z(nz))
-      allocate(tomo_force(nx,ny,nz,NDIM))
+      allocate(tomo_x(nx), &
+               tomo_y(ny), &
+               tomo_z(nz), &
+               tomo_force(nx,ny,nz,NDIM),stat=ier)
+      if (ier /= 0) stop 'Error allocating tomo_x,.. arrays'
       tomo_force(:,:,:,:) = 0.0_dp
     else
       print *, "Reading static force from file: ", trim(force_filename)
@@ -169,8 +174,11 @@ contains
       read(IO_UNIT,*) xmin, xmax, ymin, ymax, zmin, zmax
 
       ! allocate arrays
-      allocate(tomo_x(nx), tomo_y(ny), tomo_z(nz))
-      allocate(tomo_force(nx,ny,nz,NDIM))
+      allocate(tomo_x(nx), &
+               tomo_y(ny), &
+               tomo_z(nz), &
+               tomo_force(nx,ny,nz,NDIM),stat=ier)
+      if (ier /= 0) stop 'Error allocating tomo_x,.. arrays'
 
       ! read data
       do k = 1,nz; do j = 1,ny; do i = 1,nx
@@ -208,8 +216,11 @@ contains
 
   ! broadcast tomo_x/y/z and tomo_force to all ranks
   if (myrank /= 0) then
-    allocate(tomo_x(nx), tomo_y(ny), tomo_z(nz))
-    allocate(tomo_force(nx,ny,nz,NDIM))
+    allocate(tomo_x(nx), &
+             tomo_y(ny), &
+             tomo_z(nz), &
+             tomo_force(nx,ny,nz,NDIM),stat=ier)
+    if (ier /= 0) stop 'Error allocating tomo_x,.. arrays'
   endif
   call synchronize_all()
 
@@ -257,7 +268,8 @@ contains
   ssol%rot_org(:) = rot_org(:)
 
   ! allocate elem_force array
-  allocate(elem_force(NDIM,NGLLX,NGLLY,NGLLZ,nspec))
+  allocate(elem_force(NDIM,NGLLX,NGLLY,NGLLZ,nspec),stat=ier)
+  if (ier /= 0) stop 'Error allocating elem_force array'
   elem_force(:,:,:,:,:) = 0.0_dp
 
   ! loop each global point and compute interpolated force, store in force_ext
@@ -478,10 +490,15 @@ contains
 
   class(static_solver_class), intent(inout) :: this
 
+  ! local parameters
+  integer :: ier
+
+  ! checks if anything to do
   if (.not. this%USE_PETSC_AS_BACKEND) return
 
   ! allocate owner ranks
-  allocate(this%owner_rank(nglob))
+  allocate(this%owner_rank(nglob),stat=ier)
+  if (ier /= 0) stop 'Error allocating owner_rank array'
 
   ! set initial value
   this%owner_rank(:) = myrank

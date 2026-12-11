@@ -130,8 +130,8 @@ module petsc_interfaces
     !> with ADD_VALUES and merged across ranks inside assemble_petsc.
     !>
     !> @param[in] h             Solver context handle.
-    !> @param[in] f_elem        Element force values (length NSPEC*NGLL3*NDIM, Fortran order: f_elem(NDIM,NGLL3,NSPEC) i.e. ispec-fastest, then GLL, then dim
-    !>                          DOF-fastest order).
+    !> @param[in] f_elem        Element force values (length NSPEC*NGLL3*NDIM, Fortran order: f_elem(NDIM,NGLL3,NSPEC)
+    !>                          i.e. ispec-fastest, then GLL, then dim DOF-fastest order).
     subroutine fill_vec_petsc(h, f_elem) &
         bind(C, name="fill_vec_petsc_")
       import c_long, c_int, c_double

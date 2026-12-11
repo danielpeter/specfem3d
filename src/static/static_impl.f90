@@ -59,14 +59,15 @@ contains
   implicit none
 
   !  local
-  integer :: i,j,k,ispec,ierr
+  integer :: i,j,k,ispec,ier
   real(kind=CUSTOM_REAL), allocatable :: buffer(:,:,:,:)
   character(len=MAX_STRING_LEN) :: filename, comps(6)
 
   ! allocate buffer
-  allocate(buffer(NGLLX,NGLLY,NGLLZ,NSPEC_AB))
+  allocate(buffer(NGLLX,NGLLY,NGLLZ,NSPEC_AB),stat=ier)
+  if (ier /= 0) stop 'Error allocating buffer in save_static_field_bin()'
 
-
+  ! user output
   if (myrank == 0) then
     write(*,*)
     write(*,*) '----------------------------------------'
@@ -76,8 +77,8 @@ contains
 
   ! displ_x/r
   write(filename,'(A,I6.6,A)') trim(LOCAL_PATH) //'/proc',myrank,'_static_displ_x.bin'
-  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ierr)
-  if (ierr /= 0)  stop 'Error opening output file for static results'
+  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ier)
+  if (ier /= 0)  stop 'Error opening output file for static results'
   do ispec = 1,NSPEC_AB
     do k = 1,NGLLZ; do j = 1,NGLLY; do i = 1,NGLLX
       buffer(i,j,k,ispec) = displ(1,ibool(i,j,k,ispec))
@@ -88,8 +89,8 @@ contains
 
   ! displ_y/phi
   write(filename,'(A,I6.6,A)') trim(LOCAL_PATH) //'/proc',myrank,'_static_displ_y.bin'
-  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ierr)
-  if (ierr /= 0)  stop 'Error opening output file for static results'
+  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ier)
+  if (ier /= 0)  stop 'Error opening output file for static results'
   do ispec = 1,NSPEC_AB
     do k = 1,NGLLZ; do j = 1,NGLLY; do i = 1,NGLLX
       buffer(i,j,k,ispec) =  displ(2,ibool(i,j,k,ispec))
@@ -100,8 +101,8 @@ contains
 
   ! displ_z
   write(filename,'(A,I6.6,A)') trim(LOCAL_PATH) //'/proc',myrank,'_static_displ_z.bin'
-  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ierr)
-  if (ierr /= 0)  stop 'Error opening output file for static results'
+  open(unit=20,file=trim(filename),status='replace',form='unformatted',iostat=ier)
+  if (ier /= 0)  stop 'Error opening output file for static results'
   do ispec = 1,NSPEC_AB
     do k = 1,NGLLZ; do j = 1,NGLLY; do i = 1,NGLLX
       buffer(i,j,k,ispec) =  displ(3,ibool(i,j,k,ispec))
@@ -114,16 +115,16 @@ contains
   comps = [character(len=2) :: 'xx','yy','zz','yz','xz','xy']
   do i = 1,6
     write(filename,'(A,I6.6,A)') trim(LOCAL_PATH) //'/proc',myrank,'_static_stress_'//trim(comps(i)) // '.bin'
-    open(unit=20+i,file=trim(filename),status='replace',form='unformatted',iostat=ierr)
-    if (ierr /= 0)  stop 'Error opening output file for static results'
+    open(unit=20+i,file=trim(filename),status='replace',form='unformatted',iostat=ier)
+    if (ier /= 0)  stop 'Error opening output file for static results'
     buffer(:,:,:,:) = ssol%stress(:,:,:,:,i)
     write(20+i) buffer
     close(20+i)
 
     ! strain tensor
     write(filename,'(A,I6.6,A)') trim(LOCAL_PATH) //'/proc',myrank,'_static_strain_'//trim(comps(i)) // '.bin'
-    open(unit=30+i,file=trim(filename),status='replace',form='unformatted',iostat=ierr)
-    if (ierr /= 0)  stop 'Error opening output file for static results'
+    open(unit=30+i,file=trim(filename),status='replace',form='unformatted',iostat=ier)
+    if (ier /= 0)  stop 'Error opening output file for static results'
     buffer(:,:,:,:) = ssol%strain(:,:,:,:,i)
     write(30+i) buffer
     close(30+i)
@@ -145,16 +146,19 @@ contains
   implicit none
 
   ! local
-  integer :: ir,irloc,ispec,i,j,k,iglob,icomp
+  integer :: ir,irloc,ispec,i,j,k,iglob,icomp,ier
   character(len=MAX_STRING_LEN) :: filename,sisname
   ! receiver Lagrange interpolators
   double precision,dimension(NGLLX) :: hxir
   double precision,dimension(NGLLY) :: hetar
   double precision,dimension(NGLLZ) :: hgammar
   double precision,dimension(NGLLX,NGLLY,NGLLZ) :: temp
-  real(kind=CUSTOM_REAL),dimension(:,:),allocatable :: seismo_static ! shape(15,nrec_local) in rank 0, where 15 = 3 displ + 6 stress + 6 strain
+  ! static seismo
+  ! shape(15,nrec_local) in rank 0, where 15 = 3 displ + 6 stress + 6 strain
+  real(kind=CUSTOM_REAL),dimension(:,:),allocatable :: seismo_static
 
-  allocate(seismo_static(15,nrec_local))
+  allocate(seismo_static(15,nrec_local),stat=ier)
+  if (ier /= 0) stop 'Error allocating seismo_static array'
 
   do irloc = 1,nrec_local
     ! global receiver index
@@ -230,7 +234,7 @@ contains
   implicit none
 
   ! local
-  integer :: i, maxiter
+  integer :: i, maxiter, ier
   real(kind=dp) :: alpha, beta, rsnew, temp_sum, rsinit, max_u, max_st
   real(kind=dp) :: rho_old, rho_new ! Variables for the PCG dot product (r . z)
 
@@ -267,10 +271,19 @@ contains
     return
   endif
 
-  allocate(kdotu(NDIM,NGLOB_AB), r(NDIM,NGLOB_AB), p(NDIM,NGLOB_AB), &
-           Ap(NDIM,NGLOB_AB), z(NDIM,NGLOB_AB),inv_pred(NDIM,NGLOB_AB))
-  allocate(p_cr(NDIM,NGLOB_AB), Ap_cr(NDIM,NGLOB_AB), z_cr(NDIM,NGLOB_AB), &
-           u(NDIM,NGLOB_AB))
+  allocate(kdotu(NDIM,NGLOB_AB), &
+           r(NDIM,NGLOB_AB), &
+           p(NDIM,NGLOB_AB), &
+           Ap(NDIM,NGLOB_AB), &
+           z(NDIM,NGLOB_AB), &
+           inv_pred(NDIM,NGLOB_AB),stat=ier)
+  if (ier /= 0) stop 'Error allocating kdotu arrays'
+
+  allocate(p_cr(NDIM,NGLOB_AB), &
+           Ap_cr(NDIM,NGLOB_AB), &
+           z_cr(NDIM,NGLOB_AB), &
+           u(NDIM,NGLOB_AB),stat=ier)
+  if (ier /= 0) stop 'Error allocating p_cr arrays'
 
   ! preconditioner are set to 1
   inv_pred(:,:) = 1.0_dp
@@ -281,13 +294,18 @@ contains
   ! initial guess: u = 0
   u = 0.0
   displ = 0.0
+
   call compute_forces_static(displ, .false., kdotu, ssol%stress, ssol%strain)
+
   r = ssol%force_ext - kdotu
+
   call enforce_fixed_bc(r)
   call enforce_roller_bc(r)
 
   ! Calculate Initial Norm for convergence check (r . r)
   rsinit = parallel_inner_product(r, r)
+
+  ! user output
   if (myrank == 0) then
     write(*,*)
     write(*,*) '----------------------------------------'
@@ -352,6 +370,7 @@ contains
     else
       r = r - alpha * Ap
     endif
+
     call enforce_fixed_bc(r)
     call enforce_roller_bc(r)
 

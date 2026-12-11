@@ -43,17 +43,25 @@ module static_module
     ! parameters
     logical :: is_nonlinear = .false.
     logical :: SAVE_STATIC_FIELD = .false.
-    real(kind=CUSTOM_REAL) :: omega(NDIM) = 0.0_CUSTOM_REAL ! rotation rate for centrifugal force calculation, only used when ROTATION is enabled
-    real(kind=CUSTOM_REAL) :: rot_org(NDIM) = 0.0_CUSTOM_REAL ! rotation origin for centrifugal force calculation, only used when ROTATION is enabled
 
-    real(kind=CUSTOM_REAL), dimension(:,:), allocatable :: force_ext ! shape(NDIM,NGLOB_AB) external body force
+    ! rotation rate for centrifugal force calculation, only used when ROTATION is enabled
+    real(kind=CUSTOM_REAL) :: omega(NDIM) = 0.0_CUSTOM_REAL
+    ! rotation origin for centrifugal force calculation, only used when ROTATION is enabled
+    real(kind=CUSTOM_REAL) :: rot_org(NDIM) = 0.0_CUSTOM_REAL
+
+    ! external body force
+    real(kind=CUSTOM_REAL), dimension(:,:), allocatable :: force_ext              ! shape(NDIM,NGLOB_AB)
     ! strain and stress tensors
-    real(kind=CUSTOM_REAL), dimension(:,:,:,:,:), allocatable :: stress,strain ! shape(NGLLX,NGLLY,NGLLZ,NSPEC,6)
+    real(kind=CUSTOM_REAL), dimension(:,:,:,:,:), allocatable :: stress,strain    ! shape(NGLLX,NGLLY,NGLLZ,NSPEC,6)
 
     ! for PETSc parallel matrix assembly
-    logical :: USE_PETSC_AS_BACKEND = .false. ! whether to use PETSc as the linear solver backend, if false, a simple CG solver implemented in Fortran will be used, this is mainly for testing and debugging purposes
-    integer(kind=8) :: petsc_ptr ! dummy variable to hold PETSc pointers as integers, will be cast to proper types in C
-    integer, dimension(:), allocatable :: owner_rank ! shape(NGLOB_AB), stores the owning rank for each global DOF, used for parallel assembly with PETSc
+    ! whether to use PETSc as the linear solver backend
+    ! if false, a simple CG solver implemented in Fortran will be used, this is mainly for testing and debugging purposes
+    logical :: USE_PETSC_AS_BACKEND = .false.
+    ! dummy variable to hold PETSc pointers as integers, will be cast to proper types in C
+    integer(kind=8) :: petsc_ptr
+    ! owning rank for each global DOF, used for parallel assembly with PETSc
+    integer, dimension(:), allocatable :: owner_rank                              ! shape(NGLOB_AB)
 
     ! for GPU_MODE: holds the CGSolver* from static_gpu.cu (0 until lazily created by
     ! create_cg_gpu_backend(), cast to/from a C pointer the same way petsc_ptr is)
@@ -179,7 +187,10 @@ module static_module
 
 contains
 
-  !> main subroutine for static solution using PETSc, this will be called when ssol%execute() is called, which is set to solve_static_problem_petsc in the type definition of static_solver_class, the actual
+  !> main subroutine for static solution using PETSc
+  !>
+  !> this will be called when ssol%execute() is called, which is set to solve_static_problem_petsc
+  !> in the type definition of static_solver_class, the actual
 
   subroutine solve_static_problem_petsc(this)
 
@@ -360,7 +371,8 @@ contains
         ! handle null space
         do dim_in = 1,NDIM
           do dim_out = 1,NDIM
-            Kloc(dim_out,node_out,dim_in,node_out) = Kloc(dim_out,node_out,dim_in,node_out) + norm_vec(dim_out) * norm_vec(dim_in)
+            Kloc(dim_out,node_out,dim_in,node_out) = Kloc(dim_out,node_out,dim_in,node_out) &
+                                                     + norm_vec(dim_out) * norm_vec(dim_in)
           enddo
         enddo
 
