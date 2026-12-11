@@ -505,7 +505,7 @@ jobs:
 
     - name: make tests
       run: |
-        make tests
+        MPI_INC="${MPI_INCLUDE}" make tests
 
 
   linuxTest_1:
